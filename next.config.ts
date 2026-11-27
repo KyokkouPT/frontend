@@ -9,8 +9,21 @@ import type { NextConfig } from "next";
  */
 const apiOrigin = process.env.API_ORIGIN ?? "http://127.0.0.1:31001";
 
+/**
+ * 开发期工具页（/dev/*）的构建期开关。
+ *
+ * Next 的 `env` 会把值**静态内联**进构建产物，所以生产构建里就是 `"false"`，
+ * 不会被运行时环境变量改回来。这正是 `/dev/loading` 这类页面需要的：
+ * 生产必须 404，开发要能随时打开。
+ */
+const isDevServer = process.env.NODE_ENV === "development";
+const devToolsEnabled = isDevServer ? "true" : "false";
+
 const nextConfig: NextConfig = {
   distDir: process.env.NEXT_DIST_DIR ?? ".next",
+  env: {
+    NEXT_PUBLIC_KP_DEV_TOOLS: devToolsEnabled,
+  },
   reactStrictMode: true,
   // 本地开发时同时允许 localhost / 127.0.0.1 / LAN IP 访问 HMR 与字体资源。
   allowedDevOrigins: ["127.0.0.1", "localhost", "10.3.37.160"],
