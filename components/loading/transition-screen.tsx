@@ -8,8 +8,8 @@ import { LoadingAnnouncement } from "@/components/ui/skeleton";
  * 越素净越不容易被注意到。
  *
  * 单独抽成组件的原因：`app/loading.tsx` 只在整页还没有壳时出现，
- * 本地速度快时几乎看不到，无法单独验收外观。抽出来之后
- * `/dev/loading?view=transition` 预览页与真实 loading 渲染的是同一份代码。
+ * 本地速度快时几乎看不到，无法单独验收外观。抽出来之后可以直接把它
+ * 挂到任意路由渲染，看到的就是真实效果。
  */
 export function TransitionScreen() {
   return (

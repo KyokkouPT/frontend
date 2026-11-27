@@ -9,7 +9,7 @@ import {
 /**
  * 站点壳内加载态的内容区（不含顶栏/侧栏，那两个由 AppShell 保持不动）。
  *
- * 抽成组件以便 `/dev/loading` 预览页复用同一份代码。
+ * 抽成组件是为了不依赖路由文件，便于单独调整或临时挂到别处渲染。
  */
 export function SiteLoadingBody() {
   return (
