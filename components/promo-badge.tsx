@@ -20,10 +20,29 @@ const STYLE: Record<Promo, string> = {
   none: "border-transparent text-fg-2 opacity-50",
 };
 
-export function PromoBadge({ promo, className }: { promo: Promo; className?: string }) {
+const SOURCE_LABEL: Record<string, string> = {
+  site: "全站活动",
+  auto: "自动规则",
+  torrent: "单种设置",
+};
+
+export function PromoBadge({
+  promo,
+  source,
+  className,
+}: {
+  promo: Promo;
+  /** 生效来源；仅当生效值不同于单种设置时传入，用于 title 说明。 */
+  source?: string;
+  className?: string;
+}) {
+  const title = source
+    ? `促销：${TEXT[promo]}（来自${SOURCE_LABEL[source] ?? source}）`
+    : "促销";
+
   return (
     <span
-      title="促销"
+      title={title}
       className={cn(
         "inline-flex h-[22px] w-11 shrink-0 items-center justify-center rounded-sm border",
         "font-mono text-[10px] font-semibold uppercase tracking-[0.06em]",

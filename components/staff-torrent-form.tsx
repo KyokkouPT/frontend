@@ -53,6 +53,7 @@ export function StaffTorrentForm({
   const [name, setName] = useState(torrent.name);
   const [description, setDescription] = useState(torrent.description ?? "");
   const [promo, setPromo] = useState<Promo>(torrent.promo);
+  const [promoEndsAt, setPromoEndsAt] = useState(toLocalInput(torrent.promo_ends_at));
   const [zeroBonus, setZeroBonus] = useState(torrent.zero_bonus);
   const [tags, setTags] = useState(torrent.tags.join(", "));
   const [section, setSection] = useState(torrent.section.slug);
@@ -81,6 +82,7 @@ export function StaffTorrentForm({
     name !== torrent.name ||
     description !== (torrent.description ?? "") ||
     promoChanged ||
+    fromLocalInput(promoEndsAt) !== torrent.promo_ends_at ||
     zeroBonus !== torrent.zero_bonus ||
     tagsChanged ||
     structureChanged ||
@@ -103,6 +105,8 @@ export function StaffTorrentForm({
     if (name !== torrent.name) payload.name = name.trim();
     if (description !== (torrent.description ?? "")) payload.description = description.trim() || null;
     if (promoChanged) payload.promo = promo;
+    const nextEndsAt = fromLocalInput(promoEndsAt);
+    if (nextEndsAt !== torrent.promo_ends_at) payload.promo_ends_at = nextEndsAt;
     if (zeroBonus !== torrent.zero_bonus) payload.zero_bonus = zeroBonus;
     if (tagsChanged) payload.tags = parseTags(tags);
     if (structureChanged) {
@@ -210,6 +214,19 @@ export function StaffTorrentForm({
                   </option>
                 ))}
               </Select>
+            </Field>
+
+            <Field
+              label="促销到期时间"
+              htmlFor="staff-torrent-promo-ends"
+              hint="到期后按站务的「促销设置 → 到期转换」处理；留空表示不过期"
+            >
+              <Input
+                id="staff-torrent-promo-ends"
+                type="datetime-local"
+                value={promoEndsAt}
+                onChange={(event) => setPromoEndsAt(event.target.value)}
+              />
             </Field>
 
             <Field label="零魔种子" htmlFor="staff-torrent-zero-bonus" hint="做种魔力权重 0.2">
@@ -417,6 +434,21 @@ function FieldControl({
       onChange={(event) => onChange(event.target.value)}
     />
   );
+}
+
+/** 时间戳 → datetime-local 需要的本地时间字符串。 */
+function toLocalInput(timestamp: number | null): string {
+  if (timestamp === null) return "";
+  const date = new Date(timestamp);
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return `${String(date.getFullYear())}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+/** datetime-local 字符串 → 时间戳；空字符串表示「不过期」。 */
+function fromLocalInput(value: string): number | null {
+  if (value.trim() === "") return null;
+  const parsed = new Date(value).getTime();
+  return Number.isFinite(parsed) ? parsed : null;
 }
 
 function parseTags(raw: string): string[] {

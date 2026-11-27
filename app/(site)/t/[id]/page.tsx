@@ -61,7 +61,15 @@ export default async function TorrentDetailPage({
       <PageHeader
         title={
           <>
-            <PromoBadge promo={detail.promo} className="mr-3" />
+            <PromoBadge
+              promo={detail.effective_promo.promo}
+              source={
+                detail.effective_promo.promo !== detail.promo
+                  ? detail.effective_promo.source
+                  : undefined
+              }
+              className="mr-3"
+            />
             {detail.zero_bonus && <ZeroBonusBadge className="mr-3" />}
             {detail.name}
           </>

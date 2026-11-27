@@ -28,7 +28,11 @@ export function TorrentRow({ torrent, canDownload = false }: { torrent: TorrentS
         torrent.owned && "border-l-2 border-l-accent",
       )}
     >
-      <PromoBadge promo={torrent.promo} />
+      <PromoBadge
+        promo={torrent.effective_promo.promo}
+        // 生效值来自全站活动或自动规则时给出来源提示，避免用户以为是自己看错。
+        source={torrent.effective_promo.promo !== torrent.promo ? torrent.effective_promo.source : undefined}
+      />
 
       <div className="min-w-0">
         <div className="flex min-w-0 items-center gap-2">
