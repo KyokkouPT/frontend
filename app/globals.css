@@ -251,3 +251,88 @@
     transition: none;
   }
 }
+
+/* ============================ 加载骨架 ============================
+   壳内导航（站务 ⇄ 站点）时，Next 会用最近的 loading.tsx 替换内容区。
+   骨架块用「流光」而不是单纯 pulse：亮色主题里 pulse 到 50% 会显得发灰，
+   流光只沿一个方向扫过，视觉上更接近「正在取数据」。
+
+   关键帧只改 background-position，不触发重排；reduced-motion 下整体关掉。 */
+@keyframes kp-shimmer {
+  from {
+    background-position: -160% 0;
+  }
+  to {
+    background-position: 260% 0;
+  }
+}
+
+.kp-skeleton {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background-color: var(--color-surface-2);
+  background-image: linear-gradient(
+    100deg,
+    transparent 20%,
+    color-mix(in oklab, var(--color-surface-1) 78%, transparent) 42%,
+    transparent 64%
+  );
+  background-size: 220% 100%;
+  background-repeat: no-repeat;
+  animation: kp-shimmer 1.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+/* 骨架里偶尔要放实心装饰（图标底、品牌块），这些不参与流光 */
+.kp-skeleton-solid {
+  background-color: var(--color-surface-2);
+}
+
+/* 顶部细进度条：壳内导航期间给出「正在切换」的明确信号，
+   不抢内容区的注意力，也不引起布局位移。 */
+@keyframes kp-progress {
+  0% {
+    transform: translateX(-100%) scaleX(0.35);
+  }
+  55% {
+    transform: translateX(10%) scaleX(0.6);
+  }
+  100% {
+    transform: translateX(120%) scaleX(0.45);
+  }
+}
+
+.kp-progress-bar {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 2px;
+  overflow: hidden;
+}
+
+.kp-progress-bar::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  width: 100%;
+  background-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    var(--color-accent) 45%,
+    var(--color-accent-2) 100%
+  );
+  animation: kp-progress 1.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kp-skeleton {
+    animation: none;
+    background-image: none;
+  }
+
+  .kp-progress-bar::after {
+    animation: none;
+    opacity: 0.5;
+    transform: none;
+  }
+}

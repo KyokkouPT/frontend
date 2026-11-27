@@ -12,6 +12,7 @@ import { BrandMark } from "./brand-mark";
 import { ThemeSwitch } from "./theme-switch";
 import { UserMenu } from "./user-menu";
 import { SiteFooter } from "./site-footer";
+import { RouteProgress } from "./route-progress";
 import { Badge } from "./ui/badge";
 import { useBootstrap } from "./providers/bootstrap-provider";
 
@@ -105,6 +106,7 @@ export function StaffShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden">
+      <RouteProgress />
       <header className="sticky top-0 z-[100] flex h-14 shrink-0 items-center gap-3 border-b border-line bg-surface-0/86 px-3 backdrop-blur-md backdrop-saturate-150 md:px-4">
         <button
           type="button"

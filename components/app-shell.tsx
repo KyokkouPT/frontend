@@ -9,6 +9,7 @@ import { TopBar } from "./top-bar";
 import { Sidebar } from "./sidebar";
 import { SiteFooter } from "./site-footer";
 import { MobileTabBar } from "./mobile-tab-bar";
+import { RouteProgress } from "./route-progress";
 
 /** 全站骨架：固定顶栏 + 独立滚动侧栏 + 独立滚动内容区。 */
 export function AppShell({ children }: { children: ReactNode }) {
@@ -23,6 +24,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden">
+      <RouteProgress />
       <TopBar />
       <div className="grid min-h-0 flex-1 grid-cols-1 md:grid-cols-[64px_minmax(0,1fr)] xl:grid-cols-[224px_minmax(0,1fr)]">
         <Sidebar />
