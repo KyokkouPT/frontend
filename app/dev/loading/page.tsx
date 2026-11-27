@@ -78,7 +78,7 @@ export default async function LoadingPreviewPage({
           {
             key: "transition",
             title: "跨壳过渡页",
-            description: "站务 ⇄ 主站切换时出现，整页无壳。对应 app/loading.tsx。",
+            description: "站务 ⇄ 主站切换时出现，只有加载条与提示文字。对应 app/loading.tsx。",
             href: "/dev/loading?view=transition",
           },
           {

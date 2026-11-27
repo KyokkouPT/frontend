@@ -302,12 +302,19 @@
   }
 }
 
+/* 只负责「扫光」本身，不含定位：过渡页要用它做内联小条，
+   顶部进度条要用它贴顶铺满，两者的定位由各自的类决定。 */
 .kp-progress-bar {
-  position: absolute;
+  position: relative;
+  overflow: hidden;
+}
+
+/* 顶部进度条：贴住视口顶部铺满一行。 */
+.kp-progress-bar-fixed {
+  position: fixed;
   inset-inline: 0;
   top: 0;
   height: 2px;
-  overflow: hidden;
 }
 
 .kp-progress-bar::after {
