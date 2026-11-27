@@ -4,7 +4,7 @@ import { getBootstrap } from "@/lib/bootstrap";
 import { ServerFetchError, serverFetch } from "@/lib/api/server";
 import { Notice } from "@/components/notice";
 import { PageHeader } from "@/components/page-header";
-import { CategoryManager, SectionForm } from "@/components/section-form";
+import { CategoryManager, SectionFieldEditor, SectionForm } from "@/components/section-form";
 import { Panel } from "@/components/ui/panel";
 
 export const dynamic = "force-dynamic";
@@ -53,6 +53,7 @@ export default async function EditSectionPage({
       <PageHeader title={`编辑分区 · ${section.name}`} description={section.slug} />
       <div className="grid gap-6">
         <SectionForm mode="edit" section={section} />
+        <SectionFieldEditor section={section} />
         <CategoryManager section={section} />
       </div>
     </>
