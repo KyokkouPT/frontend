@@ -133,6 +133,7 @@ export function StaffTorrentTable({
               <option value="pending">待审</option>
               <option value="approved">已发布</option>
               <option value="rejected">已驳回</option>
+              <option value="deleted">已删除</option>
             </Select>
           </Field>
 
@@ -241,9 +242,21 @@ export function StaffTorrentTable({
                     <span className="text-fg-2"> / {torrent.category.name}</span>
                   </TD>
                   <TD>
-                    <Badge tone={STATUS_TONE[torrent.status]}>
-                      {TORRENT_STATUS_LABEL[torrent.status]}
-                    </Badge>
+                    <div className="flex flex-wrap items-center gap-1">
+                      {torrent.deleted_at !== null ? (
+                        <Badge tone="danger">已删除</Badge>
+                      ) : (
+                        <Badge tone={STATUS_TONE[torrent.status]}>
+                          {TORRENT_STATUS_LABEL[torrent.status]}
+                        </Badge>
+                      )}
+                      {torrent.anonymous && <Badge tone="muted">匿名</Badge>}
+                      {torrent.pin_level > 0 && (
+                        <Badge tone={torrent.pin_level === 2 ? "warn" : "accent"}>
+                          {torrent.pin_level === 2 ? "置顶★★" : "置顶★"}
+                        </Badge>
+                      )}
+                    </div>
                   </TD>
                   <TD>
                     <div className="flex flex-wrap items-center gap-1">

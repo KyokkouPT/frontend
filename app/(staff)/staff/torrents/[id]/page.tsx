@@ -70,6 +70,9 @@ export default async function StaffTorrentEditPage({
       <StaffTorrentForm
         torrent={torrent}
         canEditStructure={bootstrap.permissions.includes("staff.settings")}
+        canPin={bootstrap.permissions.includes("torrent.pin")}
+        canDelete={bootstrap.permissions.includes("torrent.delete")}
+        canAnonymize={bootstrap.permissions.includes("torrent.anonymous")}
         sections={bootstrap.sections.map((section) => ({
           slug: section.slug,
           name: section.name,

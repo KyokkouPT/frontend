@@ -43,6 +43,20 @@ export function TorrentRow({ torrent, canDownload = false }: { torrent: TorrentS
             {torrent.name}
           </Link>
           {torrent.zero_bonus && <ZeroBonusBadge />}
+          {torrent.pin_level > 0 && (
+            <span
+              title={torrent.pin_note ?? "站务置顶"}
+              className={cn(
+                "inline-flex shrink-0 items-center gap-0.5 rounded-sm border px-1 py-px",
+                "text-[10px] leading-4 font-semibold tracking-[0.04em]",
+                torrent.pin_level === 2
+                  ? "border-warn/45 bg-warn/12 text-warn"
+                  : "border-accent/40 bg-accent/10 text-accent",
+              )}
+            >
+              置顶{torrent.pin_level === 2 ? " ★★" : " ★"}
+            </span>
+          )}
           {torrent.tags.slice(0, 2).map((tag, index) => (            <span
               key={tag}
               className={cn(

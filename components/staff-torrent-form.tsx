@@ -39,11 +39,17 @@ const TAGS_MAX = 8;
 export function StaffTorrentForm({
   torrent,
   canEditStructure,
+  canPin,
+  canDelete,
+  canAnonymize,
   sections,
   sectionFields,
 }: {
   torrent: StaffTorrentDetail;
   canEditStructure: boolean;
+  canPin: boolean;
+  canDelete: boolean;
+  canAnonymize: boolean;
   /** 全部可用的 `分区 -> 分类` 与字段定义，用于切换分区时联动。 */
   sections: { slug: string; name: string; categories: { slug: string; name: string }[]; fields: SectionField[] }[];
   sectionFields: SectionField[];
@@ -54,6 +60,9 @@ export function StaffTorrentForm({
   const [description, setDescription] = useState(torrent.description ?? "");
   const [promo, setPromo] = useState<Promo>(torrent.promo);
   const [promoEndsAt, setPromoEndsAt] = useState(toLocalInput(torrent.promo_ends_at));
+  const [pinLevel, setPinLevel] = useState(torrent.pin_level);
+  const [pinNote, setPinNote] = useState(torrent.pin_note ?? "");
+  const [anonymous, setAnonymous] = useState(torrent.anonymous);
   const [zeroBonus, setZeroBonus] = useState(torrent.zero_bonus);
   const [tags, setTags] = useState(torrent.tags.join(", "));
   const [section, setSection] = useState(torrent.section.slug);
@@ -83,6 +92,9 @@ export function StaffTorrentForm({
     description !== (torrent.description ?? "") ||
     promoChanged ||
     fromLocalInput(promoEndsAt) !== torrent.promo_ends_at ||
+    pinLevel !== torrent.pin_level ||
+    pinNote !== (torrent.pin_note ?? "") ||
+    anonymous !== torrent.anonymous ||
     zeroBonus !== torrent.zero_bonus ||
     tagsChanged ||
     structureChanged ||
@@ -107,6 +119,9 @@ export function StaffTorrentForm({
     if (promoChanged) payload.promo = promo;
     const nextEndsAt = fromLocalInput(promoEndsAt);
     if (nextEndsAt !== torrent.promo_ends_at) payload.promo_ends_at = nextEndsAt;
+    if (pinLevel !== torrent.pin_level) payload.pin_level = pinLevel;
+    if (pinNote !== (torrent.pin_note ?? "")) payload.pin_note = pinNote.trim() || null;
+    if (anonymous !== torrent.anonymous) payload.anonymous = anonymous;
     if (zeroBonus !== torrent.zero_bonus) payload.zero_bonus = zeroBonus;
     if (tagsChanged) payload.tags = parseTags(tags);
     if (structureChanged) {
@@ -334,6 +349,60 @@ export function StaffTorrentForm({
           </div>
         </Panel>
 
+        <Panel title="置顶与匿名" description="置顶影响浏览列表排序；匿名发布对外不显示上传者">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field
+              label="置顶级别"
+              htmlFor="staff-torrent-pin"
+              hint={canPin ? "一级排在二级之后；取消置顶选「不置顶」" : "当前账号没有置顶权限"}
+            >
+              <Select
+                id="staff-torrent-pin"
+                value={String(pinLevel)}
+                disabled={!canPin}
+                onChange={(event) => setPinLevel(Number(event.target.value))}
+              >
+                <option value="0">不置顶</option>
+                <option value="1">一级置顶</option>
+                <option value="2">二级置顶</option>
+              </Select>
+            </Field>
+
+            <Field label="置顶说明" htmlFor="staff-torrent-pin-note" hint="展示为悬浮提示，留空则显示「站务置顶」">
+              <Input
+                id="staff-torrent-pin-note"
+                value={pinNote}
+                maxLength={120}
+                disabled={!canPin}
+                onChange={(event) => setPinNote(event.target.value)}
+                placeholder="例如 编辑推荐"
+              />
+            </Field>
+
+            <Field
+              label="匿名发布"
+              htmlFor="staff-torrent-anonymous"
+              className="sm:col-span-2"
+              hint={
+                canAnonymize
+                  ? "开启后公开列表与详情不显示发布者；站务后台仍可见真实发布者"
+                  : "当前账号没有匿名发布权限"
+              }
+            >
+              <label className="flex h-10 items-center gap-2 text-sm md:h-[34px]">
+                <input
+                  id="staff-torrent-anonymous"
+                  type="checkbox"
+                  checked={anonymous}
+                  disabled={!canAnonymize}
+                  onChange={(event) => setAnonymous(event.target.checked)}
+                />
+                对外隐藏发布者
+              </label>
+            </Field>
+          </div>
+        </Panel>
+
         {fields.length > 0 && (
           <Panel title="分区字段" description="按字段定义校验；清除某个值会同时删除该字段的筛选用数据">
             <div className="grid gap-3 sm:grid-cols-2">
@@ -358,6 +427,8 @@ export function StaffTorrentForm({
             </div>
           </Panel>
         )}
+
+        <DeletePanel torrent={torrent} canDelete={canDelete} />
 
         <div className="flex flex-wrap items-center gap-2">
           <Button type="submit" variant="primary" size="lg" disabled={pending || !dirty}>
@@ -488,4 +559,110 @@ function coerceMeta(
     }
   }
   return output;
+}
+
+/**
+ * 删除 / 恢复面板。
+ *
+ * 删除是软删除：种子从公开列表、详情、RSS、首页全部消失，但数据仍在，
+ * 可以恢复；发布者会收到带原因的站内通知。
+ */
+function DeletePanel({ torrent, canDelete }: { torrent: StaffTorrentDetail; canDelete: boolean }) {
+  const router = useRouter();
+  const [reason, setReason] = useState("");
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState(false);
+
+  const deleted = torrent.deleted_at !== null;
+
+  async function act() {
+    setPending(true);
+    setError(null);
+    try {
+      if (deleted) {
+        await apiFetch(`/api/v1/staff/torrents/${String(torrent.id)}/restore`, {
+          method: "POST",
+          body: JSON.stringify({}),
+        });
+      } else {
+        await apiFetch(`/api/v1/staff/torrents/${String(torrent.id)}`, {
+          method: "DELETE",
+          body: JSON.stringify({ reason: reason.trim() }),
+        });
+      }
+      setConfirming(false);
+      setReason("");
+      router.refresh();
+    } catch (caught) {
+      setError(caught instanceof ApiClientError ? (caught.fields?.[0]?.message ?? caught.message) : "操作失败");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  if (!canDelete) return null;
+
+  return (
+    <Panel
+      title="删除与恢复"
+      description={
+        deleted
+          ? "该种子已删除：公开列表、详情、RSS、首页都不再出现，数据仍保留可恢复"
+          : "删除是软删除：对外立即隐藏，可恢复；发布者会收到带原因的站内通知"
+      }
+      right={deleted ? <Badge tone="danger">已删除</Badge> : undefined}
+    >
+      {error && <Notice tone="warn" className="mb-3">{error}</Notice>}
+
+      {deleted ? (
+        <div className="grid gap-3">
+          {torrent.delete_reason && (
+            <p className="text-sm text-fg-1">
+              删除原因：<span className="text-fg-0">{torrent.delete_reason}</span>
+            </p>
+          )}
+          <div>
+            <Button variant="default" disabled={pending} onClick={() => void act()}>
+              {pending ? "恢复中…" : "恢复该种子"}
+            </Button>
+          </div>
+        </div>
+      ) : confirming ? (
+        <div className="grid gap-3">
+          <Field label="删除原因" htmlFor="staff-torrent-delete-reason" required hint="会通过站内通知发给发布者，至少 2 个字">
+            <Textarea
+              id="staff-torrent-delete-reason"
+              value={reason}
+              onChange={(event) => setReason(event.target.value)}
+              placeholder="例如 资源失效，请检查后重新发布"
+            />
+          </Field>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              variant="primary"
+              disabled={pending || reason.trim().length < 2}
+              onClick={() => void act()}
+            >
+              {pending ? "删除中…" : "确认删除"}
+            </Button>
+            <button
+              type="button"
+              onClick={() => {
+                setConfirming(false);
+                setError(null);
+              }}
+              className="text-xs text-fg-2 hover:text-fg-0"
+            >
+              取消
+            </button>
+          </div>
+        </div>
+      ) : (
+        <Button variant="default" onClick={() => setConfirming(true)}>
+          删除该种子…
+        </Button>
+      )}
+    </Panel>
+  );
 }
