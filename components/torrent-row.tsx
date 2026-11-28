@@ -43,6 +43,14 @@ export function TorrentRow({ torrent, canDownload = false }: { torrent: TorrentS
             {torrent.name}
           </Link>
           {torrent.zero_bonus && <ZeroBonusBadge />}
+          {torrent.hot && (
+            <span
+              title="热门"
+              className="inline-flex shrink-0 items-center rounded-sm border border-warn/45 bg-warn/12 px-1 py-px text-[10px] leading-4 font-semibold tracking-[0.04em] text-warn"
+            >
+              热门
+            </span>
+          )}
           {torrent.pin_level > 0 && (
             <span
               title={torrent.pin_note ?? "站务置顶"}

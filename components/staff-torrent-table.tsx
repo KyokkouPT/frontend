@@ -1,9 +1,10 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import type { Promo, StaffTorrentListResponse, TorrentStatus } from "@kyokkou/contracts";
+import { ApiClientError, apiFetch } from "@/lib/api/client";
 import { formatBytes, formatNumber, formatRelativeTime } from "@/lib/format";
 import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
@@ -77,15 +78,80 @@ export function StaffTorrentTable({
   data,
   filters,
   sections,
+  canBulkMove,
 }: {
   data: StaffTorrentListResponse;
   filters: StaffTorrentFilters;
-  sections: { slug: string; name: string }[];
+  sections: { slug: string; name: string; categories: { slug: string; name: string }[] }[];
+  canBulkMove: boolean;
 }) {
   const router = useRouter();
   const pathname = usePathname();
   const [pending, startTransition] = useTransition();
   const [queryDraft, setQueryDraft] = useState(filters.q);
+  const [selected, setSelected] = useState<Set<number>>(new Set());
+  const [moving, setMoving] = useState(false);
+  const [moveSection, setMoveSection] = useState(sections[0]?.slug ?? "");
+  const [moveCategory, setMoveCategory] = useState(sections[0]?.categories[0]?.slug ?? "");
+  const [moveResult, setMoveResult] = useState<string | null>(null);
+  const [moveError, setMoveError] = useState<string | null>(null);
+
+  const moveCategories = sections.find((item) => item.slug === moveSection)?.categories ?? [];
+
+  // refresh 后把上次的批量结果读回来显示一次（读后即清，避免反复出现）。
+  useEffect(() => {
+    const stored = window.sessionStorage.getItem("kp-bulk-move-result");
+    if (stored) {
+      window.sessionStorage.removeItem("kp-bulk-move-result");
+      setMoveResult(stored);
+    }
+  }, []);
+
+  function toggle(id: number) {
+    setSelected((previous) => {
+      const next = new Set(previous);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  async function bulkMove() {
+    if (selected.size === 0) return;
+    setMoving(true);
+    setMoveError(null);
+    setMoveResult(null);
+    try {
+      const result = await apiFetch<{ moved: number; skipped: { id: number; reason: string }[] }>(
+        "/api/v1/staff/torrents/bulk-move",
+        {
+          method: "POST",
+          body: JSON.stringify({
+            ids: [...selected],
+            section: moveSection,
+            category: moveCategory,
+          }),
+        },
+      );
+      const moveText =
+        result.skipped.length === 0
+          ? `已移动 ${String(result.moved)} 个种子。`
+          : `已移动 ${String(result.moved)} 个，跳过 ${String(result.skipped.length)} 个：${result.skipped
+              .slice(0, 3)
+              .map((item) => `#${String(item.id)} ${item.reason}`)
+              .join("；")}${result.skipped.length > 3 ? " 等" : ""}`;
+      setMoveResult(moveText);
+      // 结果先落到 sessionStorage：refresh 会重建组件，state 会丢。
+      // 用 sessionStorage 而不是 URL，避免把操作结果塞进可分享链接。
+      window.sessionStorage.setItem("kp-bulk-move-result", moveText);
+      setSelected(new Set());
+      router.refresh();
+    } catch (caught) {
+      setMoveError(caught instanceof ApiClientError ? caught.message : "批量移动失败");
+    } finally {
+      setMoving(false);
+    }
+  }
 
   function navigate(next: StaffTorrentFilters, cursor?: string) {
     const params = buildStaffTorrentSearch(next, cursor);
@@ -200,6 +266,77 @@ export function StaffTorrentTable({
         </form>
       </Panel>
 
+      {/* 结果独立显示：移动成功后选中项会清空，但结果仍要能看到 */}
+      {canBulkMove && moveResult && selected.size === 0 && (
+        <Notice tone="info">
+          {moveResult}
+          <button
+            type="button"
+            onClick={() => setMoveResult(null)}
+            className="ml-2 underline hover:no-underline"
+          >
+            知道了
+          </button>
+        </Notice>
+      )}
+
+      {canBulkMove && selected.size > 0 && (
+        <Panel
+          title={`批量移动 ${String(selected.size)} 个种子`}
+          description="逐个校验目标分区的必填字段；不满足的会被跳过并列出原因"
+        >
+          {moveError && <Notice tone="warn" className="mb-3">{moveError}</Notice>}
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="目标分区" htmlFor="bulk-move-section">
+              <Select
+                id="bulk-move-section"
+                value={moveSection}
+                disabled={moving}
+                onChange={(event) => {
+                  const next = event.target.value;
+                  setMoveSection(next);
+                  setMoveCategory(
+                    sections.find((item) => item.slug === next)?.categories[0]?.slug ?? "",
+                  );
+                }}
+              >
+                {sections.map((section) => (
+                  <option key={section.slug} value={section.slug}>
+                    {section.name}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            <Field label="目标分类" htmlFor="bulk-move-category">
+              <Select
+                id="bulk-move-category"
+                value={moveCategory}
+                disabled={moving || moveCategories.length === 0}
+                onChange={(event) => setMoveCategory(event.target.value)}
+              >
+                {moveCategories.map((category) => (
+                  <option key={category.slug} value={category.slug}>
+                    {category.name}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+          </div>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <Button
+              variant="primary"
+              disabled={moving || moveCategory === ""}
+              onClick={() => void bulkMove()}
+            >
+              {moving ? "移动中…" : "确认移动"}
+            </Button>
+            <Button variant="default" disabled={moving} onClick={() => setSelected(new Set())}>
+              取消选择
+            </Button>
+          </div>
+        </Panel>
+      )}
+
       {data.items.length === 0 ? (
         <EmptyState
           title="没有匹配的种子"
@@ -216,6 +353,22 @@ export function StaffTorrentTable({
         <Panel flush>
           <DataTable minWidth="920px">
             <THead>
+              {canBulkMove && (
+                <TH className="w-10">
+                  <input
+                    type="checkbox"
+                    aria-label="全选当前页"
+                    checked={data.items.length > 0 && data.items.every((item) => selected.has(item.id))}
+                    onChange={(event) => {
+                      if (event.target.checked) {
+                        setSelected(new Set(data.items.map((item) => item.id)));
+                      } else {
+                        setSelected(new Set());
+                      }
+                    }}
+                  />
+                </TH>
+              )}
               <TH>种子</TH>
               <TH>分区 / 分类</TH>
               <TH>状态</TH>
@@ -228,6 +381,16 @@ export function StaffTorrentTable({
             <TBody>
               {data.items.map((torrent) => (
                 <TR key={torrent.id}>
+                  {canBulkMove && (
+                    <TD>
+                      <input
+                        type="checkbox"
+                        aria-label={`选择 ${torrent.name}`}
+                        checked={selected.has(torrent.id)}
+                        onChange={() => toggle(torrent.id)}
+                      />
+                    </TD>
+                  )}
                   <TD className="max-w-[380px]">
                     <Link
                       href={`/staff/torrents/${String(torrent.id)}`}

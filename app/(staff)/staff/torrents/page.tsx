@@ -104,7 +104,12 @@ export default async function StaffTorrentsPage({
         sections={bootstrap.sections.map((section) => ({
           slug: section.slug,
           name: section.name,
+          categories: section.categories.map((category) => ({
+            slug: category.slug,
+            name: category.name,
+          })),
         }))}
+        canBulkMove={bootstrap.permissions.includes("staff.settings")}
       />
     </>
   );

@@ -145,6 +145,20 @@ export default async function HomePage() {
 
           <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
             <div className="grid min-w-0 gap-6">
+              {home.data.hot.length > 0 && (
+                <Panel
+                  title="热门"
+                  description="按活跃度自动挑选；做种越多权重越高"
+                  right={<Badge tone="warn" mono>{`${String(home.data.hot.length)} 条`}</Badge>}
+                >
+                  <div className="grid gap-2">
+                    {home.data.hot.map((torrent) => (
+                      <TorrentRow key={torrent.id} torrent={torrent} canDownload={Boolean(me)} />
+                    ))}
+                  </div>
+                </Panel>
+              )}
+
               <Panel
                 title="最新发布"
                 description="已通过审核的种子；点击进入详情或直接下载"
