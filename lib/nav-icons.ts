@@ -1,5 +1,6 @@
 import {
   Activity,
+  CalendarCheck,
   AlertTriangle,
   BookOpen,
   ClipboardCheck,
@@ -50,6 +51,7 @@ const ICONS: Record<string, LucideIcon> = {
   layers: Layers,
   history: History,
   activity: Activity,
+  "calendar-check": CalendarCheck,
   mail: Mail,
 };
 

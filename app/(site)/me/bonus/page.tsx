@@ -1,16 +1,20 @@
 import { redirect } from "next/navigation";
-import type { BonusResponse, RedemptionsResponse } from "@kyokkou/contracts";
+import type { BonusResponse, CheckinStatus, RedemptionsResponse } from "@kyokkou/contracts";
 import { getBootstrap } from "@/lib/bootstrap";
 import { ServerFetchError, serverFetch } from "@/lib/api/server";
 import { PageHeader } from "@/components/page-header";
 import { Notice } from "@/components/notice";
 import { BonusShop } from "@/components/bonus-shop";
+import { CheckinCard } from "@/components/checkin-card";
 import { Badge } from "@/components/ui/badge";
 import { Panel } from "@/components/ui/panel";
 import { StatCard } from "@/components/ui/stat";
 import { formatBonus, formatDate, formatNumber, formatRelativeTime } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
+// 余额与签到状态必须每次实时取：Next 的 dev 模式会对 RSC 结果做内存缓存，
+// 签到后立刻刷新会看到旧状态。noStore() 明确告诉 Next 这份数据不可缓存。
+export const fetchCache = "force-no-store";
 
 export const metadata = { title: "魔力值" };
 
@@ -28,11 +32,14 @@ export default async function BonusPage() {
 
   let bonus: BonusResponse;
   let redemptions: RedemptionsResponse;
+  let checkin: CheckinStatus | null = null;
   try {
     [bonus, redemptions] = await Promise.all([
       serverFetch<BonusResponse>("/api/v1/me/bonus"),
       serverFetch<RedemptionsResponse>("/api/v1/me/redemptions"),
     ]);
+    // 签到是可选模块：关闭时接口仍 200，但 enabled=false，这里不阻塞主流程。
+    checkin = await serverFetch<CheckinStatus>("/api/v1/me/checkin");
   } catch (error) {
     const message =
       error instanceof ServerFetchError
@@ -76,6 +83,8 @@ export default async function BonusPage() {
       </div>
 
       <div className="grid gap-6">
+        {checkin?.enabled && <CheckinCard initial={checkin} />}
+
         <Panel title="魔力值商店" description="余额不足或资源不足时按钮不可用；兑换成功后自动刷新。">
           <BonusShop items={bonus.items} frozen={frozen} balance={bonus.balance} />
         </Panel>
