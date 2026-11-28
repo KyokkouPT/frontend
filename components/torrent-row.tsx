@@ -43,6 +43,14 @@ export function TorrentRow({ torrent, canDownload = false }: { torrent: TorrentS
             {torrent.name}
           </Link>
           {torrent.zero_bonus && <ZeroBonusBadge />}
+          {torrent.dead && (
+            <span
+              title="长期无做种"
+              className="inline-flex shrink-0 items-center rounded-sm border border-line-strong bg-surface-2 px-1 py-px text-[10px] leading-4 font-semibold tracking-[0.04em] text-fg-2"
+            >
+              死种
+            </span>
+          )}
           {torrent.hot && (
             <span
               title="热门"
