@@ -2,6 +2,7 @@ import {
   Activity,
   Award,
   CalendarCheck,
+  Heart,
   Star,
   AlertTriangle,
   BookOpen,
@@ -56,6 +57,7 @@ const ICONS: Record<string, LucideIcon> = {
   "calendar-check": CalendarCheck,
   award: Award,
   star: Star,
+  heart: Heart,
   mail: Mail,
 };
 
