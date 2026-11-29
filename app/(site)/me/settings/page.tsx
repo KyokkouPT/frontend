@@ -1,6 +1,12 @@
 import { redirect } from "next/navigation";
-import type { MeSettingsResponse, PreferencesResponse, AccountParkingResponse } from "@kyokkou/contracts";
+import type {
+  MeSettingsResponse,
+  PreferencesResponse,
+  AccountParkingResponse,
+  UserMedalsResponse,
+} from "@kyokkou/contracts";
 import { AccountParking } from "@/components/account-parking";
+import { MedalList } from "@/components/medal-list";
 import { getBootstrap } from "@/lib/bootstrap";
 import { ServerFetchError, serverFetch } from "@/lib/api/server";
 import { AccountPanel, PreferencesPanel } from "@/components/settings-panels";
@@ -19,12 +25,15 @@ export default async function SettingsPage() {
   let settings: MeSettingsResponse;
   let preferences: PreferencesResponse;
   let parking: AccountParkingResponse;
+  let medals: UserMedalsResponse | null = null;
   try {
     [settings, preferences, parking] = await Promise.all([
       serverFetch<MeSettingsResponse>("/api/v1/me/settings"),
       serverFetch<PreferencesResponse>("/api/v1/me/preferences"),
       serverFetch<AccountParkingResponse>("/api/v1/me/lifecycle"),
     ]);
+    // 勋章是可选模块：关闭时接口仍 200 但 max_wear=0、列表为空。
+    medals = await serverFetch<UserMedalsResponse>("/api/v1/me/medals");
   } catch (error) {
     const message =
       error instanceof ServerFetchError
@@ -48,6 +57,7 @@ export default async function SettingsPage() {
       <div className="grid gap-6">
         <AccountPanel settings={settings} />
         <AccountParking initial={parking} />
+        {medals && medals.max_wear > 0 && <MedalList initial={medals} />}
         <PreferencesPanel initial={preferences} />
       </div>
     </>
