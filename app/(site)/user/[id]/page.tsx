@@ -73,7 +73,16 @@ export default async function UserByIdPage({ params }: { params: Promise<{ id: s
           <div className="flex items-center gap-4">
             <RatioRing value={formatRatio(profile.ratio)} ratio={ratioArc} />
             <div className="min-w-0">
-              <b className="block truncate text-base font-semibold">{profile.name}</b>
+              <b
+                className={
+                  profile.rainbow_id
+                    ? "rainbow-name block truncate text-base font-semibold"
+                    : "block truncate text-base font-semibold"
+                }
+                title={profile.rainbow_id ? "彩虹 ID" : undefined}
+              >
+                {profile.name}
+              </b>
               {profile.custom_title && (
                 <p className="truncate text-xs text-accent">{profile.custom_title}</p>
               )}

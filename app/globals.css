@@ -343,3 +343,49 @@
     transform: none;
   }
 }
+
+/* ============================ 彩虹 ID ============================
+   商店里买的纯装饰：买了以后个人主页的用户名用渐变色。
+   用 background-clip 而不是逐字上色，所以任意长度的名字都均匀分布；
+   文字本身仍然是 text-fg-0 的语义，只是被渐变"描"上去。
+   reduced-motion / 不支持 background-clip 的场合退回单色。 */
+.rainbow-name {
+  background-image: linear-gradient(
+    90deg,
+    #e05252 0%,
+    #e0a352 18%,
+    #52a852 36%,
+    #52a8e0 54%,
+    #7a52e0 72%,
+    #e052a8 90%,
+    #e05252 100%
+  );
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: kp-rainbow 6s linear infinite;
+}
+
+@keyframes kp-rainbow {
+  from {
+    background-position: 0% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rainbow-name {
+    animation: none;
+    background-position: 0% 0;
+  }
+}
+
+@supports not (background-clip: text) {
+  .rainbow-name {
+    color: var(--color-accent);
+    background-image: none;
+  }
+}

@@ -20,6 +20,7 @@ const TYPE_LABEL: Record<string, string> = {
   gift_bonus: "赠送魔力值",
   username_change: "修改用户名",
   hnr_clear: "H&R 清除机会",
+  rainbow_id: "彩虹 ID",
   invite_sell: "出售邀请",
   upload_sell: "出售上传量",
 };

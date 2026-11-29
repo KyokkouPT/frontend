@@ -23,6 +23,7 @@ const TYPE_OPTIONS: { value: ExchangeType; label: string; direction: "buy" | "se
   { value: "gift_bonus", label: "赠送魔力值", direction: "buy" },
   { value: "username_change", label: "修改用户名", direction: "buy" },
   { value: "hnr_clear", label: "H&R 清除机会", direction: "buy" },
+  { value: "rainbow_id", label: "彩虹 ID（用户名渐变）", direction: "buy" },
   { value: "invite_sell", label: "出售邀请名额", direction: "sell" },
   { value: "upload_sell", label: "出售上传量", direction: "sell" },
 ];
@@ -106,8 +107,9 @@ export function StaffBonusItems({ initial }: { initial: StaffExchangeItem[] }) {
   const isTraffic = form ? TRAFFIC.has(form.type) : false;
   const isGift = form?.type === "gift_bonus";
   const isTitle = form?.type === "title_set";
+  // 彩虹 ID 是纯开关，没有数量可填。
   const needsAmount = form
-    ? form.type !== "title_set" && form.type !== "username_change"
+    ? form.type !== "title_set" && form.type !== "username_change" && form.type !== "rainbow_id"
     : false;
   const computedGiftPrice = isGift
     ? Math.floor(Number(form?.amount ?? 0) * (1 + Number(form?.feeRatio ?? 0)))
