@@ -206,9 +206,15 @@ export function HnrAdminPanel({
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
-  const selectable = items.filter(
-    (item) => item.status === "inspecting" || item.status === "unreached",
-  );
+  // 可勾选 = 能被豁免或能被撤销的记录；reached 既不需要豁免也无法撤销。
+  const selectable = items.filter((item) => item.status !== "reached");
+  const selectedPardoned = items.filter(
+    (item) => selected.has(item.id) && item.status === "pardoned",
+  ).length;
+  const selectedActionable = items.filter(
+    (item) =>
+      selected.has(item.id) && (item.status === "inspecting" || item.status === "unreached"),
+  ).length;
 
   async function reload(cursor?: number) {
     setLoading(true);
@@ -279,6 +285,39 @@ export function HnrAdminPanel({
       router.refresh();
     } catch (caught) {
       setError(caught instanceof ApiClientError ? caught.message : "豁免失败，请稍后重试");
+    } finally {
+      setActing(false);
+    }
+  }
+
+  async function revoke(ids: number[]) {
+    if (reason.trim().length < 2) {
+      setError("请填写撤销理由（至少 2 个字）");
+      return;
+    }
+    setActing(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const result = await apiFetch<{ revoked: number; skipped: { id: number; reason: string }[] }>(
+        "/api/v1/staff/hnr/obligations/revoke-bulk",
+        {
+          method: "POST",
+          body: JSON.stringify({ ids, reason: reason.trim() }),
+        },
+      );
+      const message =
+        result.skipped.length === 0
+          ? `已撤销 ${String(result.revoked)} 条豁免。`
+          : `已撤销 ${String(result.revoked)} 条，跳过 ${String(result.skipped.length)} 条：${result.skipped
+              .map((item) => `#${String(item.id)} ${item.reason}`)
+              .join("；")}`;
+      setReason("");
+      await reload();
+      setNotice(message);
+      router.refresh();
+    } catch (caught) {
+      setError(caught instanceof ApiClientError ? caught.message : "撤销失败，请稍后重试");
     } finally {
       setActing(false);
     }
@@ -575,9 +614,9 @@ export function HnrAdminPanel({
           {/* 理由栏常驻：单条豁免也要用它，不能只在勾选后才出现（否则单条按钮永远点不动）。 */}
           <div className="grid gap-2 rounded-md border border-line bg-surface-1 p-3">
             <Field
-              label="豁免理由（必填，写入审计）"
+              label="豁免 / 撤销理由（必填，写入审计）"
               htmlFor="hnr-reason"
-              hint="单条豁免点行尾按钮；批量豁免勾选后点右侧按钮"
+              hint="豁免与撤销共用这个理由，会写进审计；单条点行尾按钮，批量勾选后用右侧按钮"
             >
               <div className="flex flex-wrap items-center gap-2">
                 <Input
@@ -589,10 +628,34 @@ export function HnrAdminPanel({
                 />
                 <Button
                   type="button"
-                  disabled={acting || selected.size === 0 || reason.trim().length < 2}
-                  onClick={() => void pardon([...selected])}
+                  disabled={acting || selectedActionable === 0}
+                  onClick={() =>
+                    void pardon(
+                      items
+                        .filter(
+                          (item) =>
+                            selected.has(item.id) &&
+                            (item.status === "inspecting" || item.status === "unreached"),
+                        )
+                        .map((item) => item.id),
+                    )
+                  }
                 >
-                  {selected.size > 0 ? `豁免所选 ${String(selected.size)} 条` : "豁免所选"}
+                  {selectedActionable > 0 ? `豁免所选 ${String(selectedActionable)} 条` : "豁免所选"}
+                </Button>
+                <Button
+                  type="button"
+                  variant="default"
+                  disabled={acting || selectedPardoned === 0}
+                  onClick={() =>
+                    void revoke(
+                      items
+                        .filter((item) => selected.has(item.id) && item.status === "pardoned")
+                        .map((item) => item.id),
+                    )
+                  }
+                >
+                  {selectedPardoned > 0 ? `撤销豁免 ${String(selectedPardoned)} 条` : "撤销豁免"}
                 </Button>
                 {selected.size > 0 && (
                   <Button type="button" variant="ghost" onClick={() => setSelected(new Set())}>
@@ -635,6 +698,7 @@ export function HnrAdminPanel({
                 {items.map((item) => {
                   const state = STATUS[item.status] ?? { label: item.status, tone: "default" as BadgeTone };
                   const canPardon = item.status === "inspecting" || item.status === "unreached";
+                  const canRevoke = item.status === "pardoned";
                   const percent =
                     item.required_seconds <= 0
                       ? 100
@@ -642,7 +706,7 @@ export function HnrAdminPanel({
                   return (
                     <TR key={item.id}>
                       <TD>
-                        {canPardon && (
+                        {(canPardon || canRevoke) && (
                           <input
                             type="checkbox"
                             className="size-4 accent-accent"
@@ -673,21 +737,27 @@ export function HnrAdminPanel({
                       </TD>
                       <TD className="text-xs text-fg-2">{formatDateTime(item.deadline_at)}</TD>
                       <TD>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          disabled={!canPardon || acting || reason.trim().length < 2}
-                          title={
-                            reason.trim().length < 2
-                              ? "先填写上方豁免理由"
-                              : canPardon
-                                ? "豁免这一条"
-                                : "该状态无需豁免"
-                          }
-                          onClick={() => void pardon([item.id])}
-                        >
-                          豁免
-                        </Button>
+                        {canRevoke ? (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            disabled={acting}
+                            title="撤销这条豁免，恢复应得状态（需填上方理由）"
+                            onClick={() => void revoke([item.id])}
+                          >
+                            撤销
+                          </Button>
+                        ) : (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            disabled={!canPardon || acting}
+                            title={canPardon ? "豁免这一条（需填上方理由）" : "该状态无需豁免"}
+                            onClick={() => void pardon([item.id])}
+                          >
+                            豁免
+                          </Button>
+                        )}
                       </TD>
                     </TR>
                   );
