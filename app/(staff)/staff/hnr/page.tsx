@@ -1,5 +1,10 @@
 import { notFound, redirect } from "next/navigation";
-import type { HnrObligationsResponse, HnrPoliciesResponse, Section } from "@kyokkou/contracts";
+import type {
+  ClassesResponse,
+  HnrObligationsResponse,
+  HnrPoliciesResponse,
+  Section,
+} from "@kyokkou/contracts";
 import { getBootstrap } from "@/lib/bootstrap";
 import { ServerFetchError, serverFetch } from "@/lib/api/server";
 import { PageHeader } from "@/components/page-header";
@@ -27,10 +32,12 @@ export default async function StaffHnrPage() {
 
   let policies: HnrPoliciesResponse;
   let obligations: HnrObligationsResponse;
+  let classes: ClassesResponse;
   try {
-    [policies, obligations] = await Promise.all([
+    [policies, obligations, classes] = await Promise.all([
       serverFetch<HnrPoliciesResponse>("/api/v1/staff/hnr/policies"),
       serverFetch<HnrObligationsResponse>("/api/v1/staff/hnr/obligations?limit=50"),
+      serverFetch<ClassesResponse>("/api/v1/staff/users/classes"),
     ]);
   } catch (error) {
     const message =
@@ -67,6 +74,11 @@ export default async function StaffHnrPage() {
         policies={policies}
         initialObligations={obligations}
         sections={sections}
+        classes={classes.items.map((item) => ({
+          slug: item.slug,
+          name: item.name,
+          exemptHr: item.exempt_hr,
+        }))}
         canEditPolicy={canEditPolicy}
       />
     </>

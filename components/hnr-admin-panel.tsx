@@ -41,6 +41,9 @@ type PolicyDraft = {
   min_download: number;
   seed_seconds: number;
   deadline_days: number;
+  /** 豁免用户 id（输入框里存字符串，提交时才转数字） */
+  exempt_user_ids: string;
+  exempt_class_slugs: string[];
 };
 
 const DAY = 86_400;
@@ -53,6 +56,8 @@ function toDraft(policy: HnrPolicy): PolicyDraft {
     min_download: policy.min_download,
     seed_seconds: policy.seed_seconds,
     deadline_days: policy.deadline_days,
+    exempt_user_ids: policy.exempt_users.map((item) => String(item.id)).join(", "),
+    exempt_class_slugs: policy.exempt_classes.map((item) => item.slug),
   };
 }
 
@@ -68,11 +73,13 @@ export function HnrAdminPanel({
   policies,
   initialObligations,
   sections,
+  classes,
   canEditPolicy,
 }: {
   policies: HnrPoliciesResponse;
   initialObligations: HnrObligationsResponse;
   sections: { slug: string; name: string }[];
+  classes: { slug: string; name: string; exemptHr: boolean }[];
   /** 没有 `staff.settings` 时只读展示，避免点出一个必然 403 的保存。 */
   canEditPolicy: boolean;
 }) {
@@ -99,6 +106,8 @@ export function HnrAdminPanel({
         min_download: 0,
         seed_seconds: 259_200,
         deadline_days: 14,
+        exempt_user_ids: "",
+        exempt_class_slugs: [],
       };
       return { ...previous, [key]: { ...base, ...patch } };
     });
@@ -113,6 +122,17 @@ export function HnrAdminPanel({
     setPolicyError(null);
     setPolicyNotice(null);
     try {
+      const ids = draft.exempt_user_ids
+        .split(/[\s,，]+/)
+        .map((item) => item.trim())
+        .filter((item) => item.length > 0)
+        .map((item) => Number(item));
+      if (ids.some((id) => !Number.isInteger(id) || id <= 0)) {
+        setPolicyError("豁免用户只能填用户 id（数字），多个用逗号分隔");
+        setPolicySaving(null);
+        return;
+      }
+
       const body: UpdateHnrPolicyBody = {
         section_slug: sectionSlug,
         enabled: draft.enabled,
@@ -120,6 +140,8 @@ export function HnrAdminPanel({
         min_download: Math.max(0, Math.floor(draft.min_download)),
         seed_seconds: Math.max(0, Math.floor(draft.seed_seconds)),
         deadline_days: Math.max(1, Math.floor(draft.deadline_days)),
+        exempt_user_ids: ids,
+        exempt_class_slugs: draft.exempt_class_slugs,
       };
       await apiFetch<{ ok: true }>("/api/v1/staff/hnr/policies", {
         method: "PUT",
@@ -153,12 +175,19 @@ export function HnrAdminPanel({
       sectionSlug: policy.section_slug,
       title: policy.section_name ?? "全局策略",
       isGlobal: policy.section_id === null,
+      exemptUsers: policy.exempt_users,
     }));
     const known = new Set(list.map((card) => card.key));
     for (const key of Object.keys(drafts)) {
       if (known.has(key)) continue;
       const section = sections.find((item) => item.slug === key);
-      list.push({ key, sectionSlug: key, title: section?.name ?? key, isGlobal: false });
+      list.push({
+        key,
+        sectionSlug: key,
+        title: section?.name ?? key,
+        isGlobal: false,
+        exemptUsers: [] as { id: number; username: string | null }[],
+      });
     }
     return list;
   }, [policies.items, drafts, sections]);
@@ -403,6 +432,65 @@ export function HnrAdminPanel({
                     />
                   </Field>
                 </div>
+
+                {/* 豁免名单：命中任一即不产生新义务（已有义务不受影响）。 */}
+                <div className="mt-3 grid gap-3 border-t border-line pt-3 lg:grid-cols-2">
+                  <Field
+                    label="豁免等级"
+                    hint="勾选后该等级的用户不再产生新义务；等级里的「免 H&R」开关始终生效"
+                  >
+                    <div className="flex max-h-32 flex-wrap gap-x-3 gap-y-1 overflow-y-auto">
+                      {classes.map((item) => {
+                        const checked = draft.exempt_class_slugs.includes(item.slug);
+                        return (
+                          <label
+                            key={item.slug}
+                            className="flex items-center gap-1.5 text-xs text-fg-1"
+                            title={item.exemptHr ? "该等级已在等级设置里勾了「免 H&R」" : undefined}
+                          >
+                            <input
+                              type="checkbox"
+                              className="size-3.5 accent-accent"
+                              checked={checked}
+                              disabled={!canEditPolicy}
+                              onChange={(event) =>
+                                updateDraft(key, {
+                                  exempt_class_slugs: event.target.checked
+                                    ? [...draft.exempt_class_slugs, item.slug]
+                                    : draft.exempt_class_slugs.filter((slug) => slug !== item.slug),
+                                })
+                              }
+                            />
+                            {item.name}
+                            {item.exemptHr && <span className="text-fg-2">(已免)</span>}
+                          </label>
+                        );
+                      })}
+                    </div>
+                  </Field>
+
+                  <Field
+                    label="豁免用户 id"
+                    htmlFor={`hnr-exempt-users-${key || "global"}`}
+                    hint="填用户 id，多个用逗号分隔；留空表示不豁免个别用户"
+                  >
+                    <Input
+                      id={`hnr-exempt-users-${key || "global"}`}
+                      disabled={!canEditPolicy}
+                      value={draft.exempt_user_ids}
+                      placeholder="例如：3, 12"
+                      onChange={(event) => updateDraft(key, { exempt_user_ids: event.target.value })}
+                    />
+                    {card.exemptUsers.length > 0 && (
+                      <p className="text-[11.5px] leading-4 text-fg-2">
+                        当前：
+                        {card.exemptUsers
+                          .map((item) => `${String(item.id)} ${item.username ?? "(已删除)"}`)
+                          .join("、")}
+                      </p>
+                    )}
+                  </Field>
+                </div>
               </div>
             );
           })}
@@ -425,6 +513,8 @@ export function HnrAdminPanel({
                           enabled: true,
                           include_rate: drafts[""]?.include_rate ?? 100,
                           min_download: drafts[""]?.min_download ?? 0,
+                          exempt_user_ids: "",
+                          exempt_class_slugs: [],
                           seed_seconds: drafts[""]?.seed_seconds ?? 259_200,
                           deadline_days: drafts[""]?.deadline_days ?? 14,
                         },
