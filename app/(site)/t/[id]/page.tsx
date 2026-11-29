@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Download, LogIn } from "lucide-react";
-import type { TorrentDetail } from "@kyokkou/contracts";
+import type { FavoriteState, TorrentDetail } from "@kyokkou/contracts";
 import { getBootstrap } from "@/lib/bootstrap";
 import { ServerFetchError, serverFetch } from "@/lib/api/server";
 import { formatBytes, formatDate, formatNumber, formatRelativeTime } from "@/lib/format";
@@ -9,6 +9,7 @@ import { Breadcrumbs, PageHeader } from "@/components/page-header";
 import { Notice } from "@/components/notice";
 import { DownloadLink } from "@/components/download-link";
 import { PromoBadge } from "@/components/promo-badge";
+import { FavoriteButton } from "@/components/favorite-button";
 import { ZeroBonusBadge } from "@/components/zero-bonus-badge";
 import { ZeroBonusToggle } from "@/components/zero-bonus-toggle";
 import { TorrentRow } from "@/components/torrent-row";
@@ -28,8 +29,13 @@ export default async function TorrentDetailPage({
   const me = bootstrap?.me ?? null;
 
   let detail: TorrentDetail;
+  let favorite: FavoriteState = { favorited: false, count: 0 };
   try {
     detail = await serverFetch<TorrentDetail>(`/api/v1/torrents/${encodeURIComponent(id)}`);
+    // 收藏状态单独取：未登录也返回总数，用于展示热度。
+    favorite = await serverFetch<FavoriteState>(
+      `/api/v1/torrents/${encodeURIComponent(id)}/favorite`,
+    );
   } catch (error) {
     if (error instanceof ServerFetchError && error.status === 404) notFound();
     const message =
@@ -76,6 +82,12 @@ export default async function TorrentDetailPage({
         }
         description={`${detail.section.name} · ${detail.category.name} · ${formatBytes(detail.size)}`}
         actions={
+          <>
+          <FavoriteButton
+            torrentId={detail.id}
+            initial={favorite}
+            loggedIn={Boolean(me)}
+          />
           <DownloadLink
             href={downloadHref}
             enabled={Boolean(me)}
@@ -84,6 +96,7 @@ export default async function TorrentDetailPage({
             {me ? <Download className="size-4" /> : <LogIn className="size-4" />}
             {me ? "下载种子" : "登录后下载"}
           </DownloadLink>
+          </>
         }
       />
 
