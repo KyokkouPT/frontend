@@ -19,6 +19,8 @@ const HELPERS = [
   "age_days",
   "bonus",
   "is_donor",
+  "harem_count",
+  "harem_seeding",
   "t.age_weeks",
   "t.size_gb",
   "t.seeders",
