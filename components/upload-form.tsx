@@ -8,9 +8,22 @@ import { Button } from "./ui/button";
 import { Field, Input, Select, Textarea } from "./ui/field";
 import { Notice } from "./notice";
 import { Panel } from "./ui/panel";
-import { buildPrefill, parseTransferHash } from "@/lib/upload-transfer";
+import { base64ToBytes, buildPrefill, parseTransferHash } from "@/lib/upload-transfer";
 
 const MAX_BYTES = 5 * 1024 * 1024;
+
+/** 文件体积展示；转种载入的文件没有走浏览器选择，用户看不到大小。 */
+function formatFileSize(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes <= 0) return "0 B";
+  const units = ["B", "KB", "MB"];
+  let value = bytes;
+  let unit = 0;
+  while (value >= 1024 && unit < units.length - 1) {
+    value /= 1024;
+    unit += 1;
+  }
+  return `${value.toFixed(unit === 0 ? 0 : 1)} ${units[unit]}`;
+}
 
 export function UploadForm({ sections }: { sections: Section[] }) {
   const router = useRouter();
@@ -26,7 +39,48 @@ export function UploadForm({ sections }: { sections: Section[] }) {
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [transferNotice, setTransferNotice] = useState<string | null>(null);
+  const [transferFileName, setTransferFileName] = useState<string | null>(null);
   const appliedHash = useRef<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  /**
+   * 把 File 挂到表单上。
+   *
+   * 两件事都要做：
+   * 1. 写 React state —— 提交时用的是它；
+   * 2. 写 DOM `input.files` —— 否则原生控件仍显示"未选择文件"，
+   *    用户会以为没转成功。
+   *
+   * 用 `DataTransfer` 赋值是浏览器允许的程序化设置文件的方式，
+   * auto_feed_js 这类油猴脚本也是同一套路。
+   */
+  const attachFile = useCallback((next: File) => {
+    setFile(next);
+    setTransferFileName(next.name);
+    const input = fileInputRef.current;
+    if (!input) return;
+    try {
+      const container = new DataTransfer();
+      container.items.add(next);
+      input.files = container.files;
+    } catch {
+      // 极少数环境不允许程序化赋值；state 里已有文件，提交不受影响。
+    }
+  }, []);
+
+  /** 从 base64 还原并挂上；返回是否成功。 */
+  const attachBase64 = useCallback(
+    (base64: string, name: string): boolean => {
+      const bytes = base64ToBytes(base64);
+      if (!bytes || bytes.length === 0) return false;
+      const next = new File([new Uint8Array(bytes)], name, {
+        type: "application/x-bittorrent",
+      });
+      attachFile(next);
+      return true;
+    },
+    [attachFile],
+  );
 
   /**
    * 从 URL fragment 预填表单（转种）。
@@ -66,7 +120,18 @@ export function UploadForm({ sections }: { sections: Section[] }) {
     if (Object.keys(prefill.meta).length > 0) setFieldValues(prefill.meta);
 
     const parts: string[] = [];
-    if (prefill.recognized > 0) parts.push(`已从链接预填 ${String(prefill.recognized)} 项`);
+    if (parsed.torrent) {
+      if (attachBase64(parsed.torrent.base64, parsed.torrent.name)) {
+        parts.push(`已载入种子文件 ${parsed.torrent.name}`);
+      } else {
+        parts.push("链接里的种子文件无法解析，请手动选择");
+      }
+    }
+    if (prefill.needsSection) {
+      // 链接没声明分区时不猜，也不动当前选择。
+      parts.push("链接未声明分区，请手动选择分区与分类");
+    }
+    if (prefill.recognized > 0) parts.push(`已预填 ${String(prefill.recognized)} 项`);
     if (prefill.unknownKeys.length > 0) {
       parts.push(
         `${String(prefill.unknownKeys.length)} 项未识别内容（${prefill.unknownKeys
@@ -77,13 +142,64 @@ export function UploadForm({ sections }: { sections: Section[] }) {
     setTransferNotice(
       parts.length > 0 ? `${parts.join("；")}。请核对后再提交。` : "链接里没有可预填的字段。",
     );
-  }, [sections]);
+  }, [sections, attachBase64]);
 
   useEffect(() => {
     applyTransfer();
     window.addEventListener("hashchange", applyTransfer);
     return () => window.removeEventListener("hashchange", applyTransfer);
   }, [applyTransfer]);
+
+  /**
+   * 外部脚本接口：`kyokkou:transfer`。
+   *
+   * 油猴脚本拿不到我们的 React state，但可以派发事件。
+   * 支持三种 detail：
+   * - `{ file: File }`：直接把 File 传进来；
+   * - `{ base64, name }`：传 base64；
+   * - `{ fields: {...}, file? }`：同时预填字段。
+   *
+   * 事件是**同页脚本**才能派发的，跨域页面无法伪造，
+   * 且这里只预填、不提交，用户仍需自己点发布。
+   */
+  useEffect(() => {
+    function onTransfer(event: Event) {
+      const detail = (event as CustomEvent<unknown>).detail;
+      if (typeof detail !== "object" || detail === null) return;
+      const payload = detail as { file?: unknown; base64?: unknown; name?: unknown; fields?: unknown };
+
+      if (payload.file instanceof File) {
+        attachFile(payload.file);
+        setTransferNotice(`已载入种子文件 ${payload.file.name}。请核对后再提交。`);
+      } else if (typeof payload.base64 === "string") {
+        const ok = attachBase64(
+          payload.base64,
+          typeof payload.name === "string" && payload.name.length > 0 ? payload.name : "transfer.torrent",
+        );
+        setTransferNotice(
+          ok ? `已载入种子文件 ${String(payload.name ?? "transfer.torrent")}。请核对后再提交。` : "传入的种子文件无法解析。",
+        );
+      }
+
+      if (typeof payload.fields === "object" && payload.fields !== null) {
+        const fields = payload.fields as Record<string, unknown>;
+        const text = (key: string) => (typeof fields[key] === "string" ? (fields[key] as string) : undefined);
+        const section = text("section");
+        if (section && sections.some((item) => item.slug === section)) {
+          setSectionSlug(section);
+          const target = sections.find((item) => item.slug === section);
+          setCategorySlug(text("category") ?? target?.categories[0]?.slug ?? "");
+          setFieldValues({});
+        }
+        if (text("name")) setName(text("name")!);
+        if (text("description")) setDescription(text("description")!);
+        if (text("tags")) setTags(text("tags")!);
+      }
+    }
+
+    window.addEventListener("kyokkou:transfer", onTransfer);
+    return () => window.removeEventListener("kyokkou:transfer", onTransfer);
+  }, [attachBase64, attachFile, sections]);
 
   const section = sections.find((item) => item.slug === sectionSlug);
   const categories = section?.categories ?? [];
@@ -141,12 +257,23 @@ export function UploadForm({ sections }: { sections: Section[] }) {
         <Field label=".torrent 文件" htmlFor="upload-file" required hint="上传后服务端会解析文件树与 info_hash">
           <Input
             id="upload-file"
+            ref={fileInputRef}
             type="file"
             accept=".torrent,application/x-bittorrent"
             required
-            onChange={(event) => setFile(event.target.files?.[0] ?? null)}
+            onChange={(event) => {
+              const picked = event.target.files?.[0] ?? null;
+              setFile(picked);
+              setTransferFileName(null);
+            }}
             className="h-auto py-2"
           />
+          {transferFileName && (
+            <p className="mt-1 text-xs text-ok">
+              已载入：<b className="font-mono">{transferFileName}</b>
+              {file !== null && `（${formatFileSize(file.size)}）`}
+            </p>
+          )}
         </Field>
       </Panel>
 

@@ -34,9 +34,23 @@ export function Field({
   );
 }
 
-export function Input({ className, ...props }: InputHTMLAttributes<HTMLInputElement>) {
-  return <input className={cn(CONTROL, "h-10 px-3 text-sm md:h-[34px]", className)} {...props} />;
-}
+/**
+ * 文本输入。
+ *
+ * 用 forwardRef：上传页需要在「转种载入文件」时直接写 `input.files`，
+ * 否则原生控件上仍显示"未选择文件"。
+ */
+export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(
+  function Input({ className, ...props }, ref) {
+    return (
+      <input
+        ref={ref}
+        className={cn(CONTROL, "h-10 px-3 text-sm md:h-[34px]", className)}
+        {...props}
+      />
+    );
+  },
+);
 
 export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<HTMLTextAreaElement>>(
   function Textarea({ className, ...props }, ref) {

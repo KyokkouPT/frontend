@@ -3,37 +3,47 @@ import type { Section, SectionField } from "@kyokkou/contracts";
 /**
  * 转种信息解析（URL fragment 预填上传表单）。
  *
- * 兼容两种格式：
+ * 支持两种**显式声明**的格式，不做格式嗅探：
  *
- * 1. **NexusPHP 格式**
+ * 1. **NexusPHP 格式**（以 `separator#` 开头）
  *    `upload.php#separator#<base64>`
  *    base64 解出来是 URL 编码的 `字段#linkstr#值#linkstr#字段#linkstr#值…`
- *    （注意分隔符是 `#linkstr#` 而不是 `#linksstr#`，实测确认）。
+ *    （分隔符实测为 `#linkstr#`，且是「字段/值」交替）。
  *
- * 2. **本项目原生格式**
- *    `upload#<base64(JSON)>`，键名直接用表单字段名（`section`/`name`/`descr`/`meta`…）。
+ * 2. **本项目原生格式**（其它情况一律按此处理）
+ *    `upload#<base64(JSON)>`，键名直接用表单字段名。
  *
- * 之所以放在客户端解析：fragment 不会被发送到服务器，
- * 所以只能在这里读 `location.hash`。
+ * 设计原则：**不猜测、不推断、不兜底**。
+ * - 不认识的字段不映射，原样收进「转种参考信息」；
+ * - 选项型字段的值不在候选清单里就不填，不按前缀/别名硬凑；
+ * - 未显式给出 `section` 就不动分区，也不猜字段归属；
+ * - 格式不对就明确报错，不尝试另一种解码方式。
  *
- * 安全约束：
- * - 只做**预填**，绝不自动提交；用户仍要自己选文件、点提交。
- * - 所有值都会截断（短字段 255、描述 20000），并去掉控制字符。
- * - 未识别的字段不丢弃，统一收进描述末尾的「转种参考信息」块，
- *   满足「完整接收信息」的要求；已出现在描述里的值不重复追加。
+ * 放在客户端解析是因为 fragment 不会发送到服务器。
  */
 
-/** fragment 最大长度；正常转种链接几十 KB，超过这个量级基本是恶意或损坏。 */
-const MAX_PAYLOAD_CHARS = 512 * 1024;
+/**
+ * fragment 最大长度。
+ *
+ * 纯文本转种几十 KB 足够；内嵌 .torrent（上传上限 5MB，base64 后约 6.7MB）
+ * 时放宽到 8MB。超过即视为损坏或不合法。
+ */
+const MAX_PAYLOAD_CHARS = 8 * 1024 * 1024;
+
+/** .torrent 的 base64 上限：与后端 5MB 上传上限对齐（base64 膨胀约 4/3）。 */
+const MAX_TORRENT_BASE64 = 7 * 1024 * 1024;
+
 /** 短字段最大长度，与数据库列宽对齐。 */
 const MAX_SHORT_VALUE = 255;
-/** 描述等长文本上限。 */
+/** 长文本字段上限。 */
 const MAX_LONG_VALUE = 20_000;
 
-/** NexusPHP 的字段分隔符（实测为 linkstr，不是 linksstr）。 */
+/** NexusPHP 的字段分隔符。 */
 const LINKSTR = "#linkstr#";
+/** NexusPHP 的 fragment 前缀。 */
+const NEXUS_PREFIX = "separator#";
 
-/** 长文本字段：这些字段的值可能很大，按长值截断。 */
+/** 值可能很大的字段，按长值截断。 */
 const LONG_KEYS = new Set([
   "descr",
   "description",
@@ -49,49 +59,26 @@ const LONG_KEYS = new Set([
   "imgs_cmct",
   "images",
   "subtitles",
-  "youtube_url",
-  "ptp_poster",
+  "torrent_url",
 ]);
 
 /**
- * 字段别名：本项目字段 key → NexusPHP 侧可能的字段名。
+ * 字段名映射：本项目字段 key → NexusPHP 侧的字段名。
  *
- * 只放「语义等价」的映射；不确定的宁可不映射，
- * 让值落到参考信息块里由用户判断，而不是猜错塞进表单。
+ * 这是**固定的格式适配表**（对已知外部格式的显式声明），不是推断。
+ * 只做名字对应；值仍要求与原字段选项完全一致才会填入。
  */
-const FIELD_ALIASES: Record<string, string[]> = {
-  resolution: ["standard_sel", "standard", "resolution"],
-  source: ["medium_sel", "source_sel", "source"],
-  codec: ["codec_sel", "codec"],
-  audiocodec: ["audiocodec_sel", "audiocodec"],
-  format: ["medium_sel", "format", "format_sel"],
-  platform: ["platform_sel", "platform"],
-  language: ["language_sel", "language"],
+const NEXUS_FIELD_NAMES: Record<string, string[]> = {
+  resolution: ["standard_sel"],
+  source: ["medium_sel", "source_sel"],
+  codec: ["codec_sel"],
+  audiocodec: ["audiocodec_sel"],
+  format: ["medium_sel"],
+  platform: ["platform_sel"],
+  language: ["language_sel"],
 };
 
-/**
- * 值别名：不同站点对同一概念的写法不同（H.264 / H264 / AVC / x264）。
- *
- * 只在**字段 key 匹配**时尝试，避免把「分辨率」的值按编码别名去乱配。
- * 映射到本项目选项时优先取本项已存在的选项名。
- */
-const VALUE_ALIASES: Record<string, Record<string, string[]>> = {
-  codec: {
-    h264: ["x264", "H.264", "AVC"],
-    avc: ["x264", "H.264"],
-    h265: ["x265", "H.265", "HEVC"],
-    hevc: ["x265", "H.265"],
-    av1: ["AV1"],
-  },
-  audiocodec: {
-    aac: ["AAC"],
-    ac3: ["AC3"],
-    dts: ["DTS"],
-    flac: ["FLAC"],
-  },
-};
-
-/** 已由专门逻辑消费、不再重复进参考块的键。 */
+/** 已由专门逻辑消费、不再进参考块的键。 */
 const CONSUMED_KEYS = new Set([
   "name",
   "torrentName",
@@ -107,21 +94,31 @@ const CONSUMED_KEYS = new Set([
 export type TransferFields = Record<string, string>;
 
 export type TransferParseResult = {
-  format: "json" | "linkstr";
+  format: "json" | "nexus";
   fields: TransferFields;
+  /**
+   * 内嵌的 .torrent 文件。
+   *
+   * NexusPHP 的转种链接不带文件；我方格式允许内嵌，
+   * 打开页面时输入框里就已经有文件（发布仍由用户点）。
+   */
+  torrent?: { base64: string; name: string };
 };
 
 export type TransferPrefill = {
+  /** 只有 payload 显式给出且存在时才非 null，否则不改动当前分区。 */
   sectionSlug: string | null;
   categorySlug: string | null;
   name: string;
   description: string;
   tags: string[];
   meta: Record<string, string>;
-  /** 成功映射到表单的字段数，用于提示。 */
+  /** 成功映射到表单的字段数（用于提示，不代表"猜"过）。 */
   recognized: number;
   /** 未识别、已追加到描述末尾的字段名。 */
   unknownKeys: string[];
+  /** payload 没有显式声明分区时置 true，用于提示用户手动选择。 */
+  needsSection: boolean;
 };
 
 /** 去掉控制字符（保留换行与制表），并截断。 */
@@ -130,40 +127,23 @@ function clean(value: string, max: number): string {
   return stripped.length > max ? stripped.slice(0, max) : stripped;
 }
 
-function safeUrlDecode(text: string): string {
+/** URL 解码；格式非法时返回 null（不逐段容错，避免掩盖坏数据）。 */
+function urlDecode(text: string): string | null {
   try {
     return decodeURIComponent(text);
   } catch {
-    // 存在未转义的 `%` 时整体解码会抛错，逐段容错处理。
-    return text.replace(/%[0-9a-fA-F]{2}/g, (match) => {
-      try {
-        return decodeURIComponent(match);
-      } catch {
-        return match;
-      }
-    });
+    return null;
   }
-}
-
-/** 判断解出来的内容像不像文本；base64 解出乱码时说明猜错了格式。 */
-function looksPrintable(text: string): boolean {
-  if (text.length === 0) return false;
-  let printable = 0;
-  for (const char of text.slice(0, 512)) {
-    const code = char.codePointAt(0) ?? 0;
-    if (code === 9 || code === 10 || code === 13 || (code >= 0x20 && code !== 0x7f)) printable += 1;
-  }
-  return printable / Math.min(text.length, 512) > 0.9;
 }
 
 /**
- * 尝试按 base64（含 base64url、缺省 padding）解码。
+ * 标准 base64 解码（同时接受 base64url 的 `-`/`_` 写法）。
  *
- * 用 `atob` + `TextDecoder` 而不是 `Buffer`：这段代码跑在浏览器里，
- * `Buffer` 不存在。两侧（浏览器/Node 24）都有 `atob`，便于同一份逻辑做单测。
+ * 这是一次确定性解码：失败即返回 null，不会退回去尝试别的编码。
  */
-function tryBase64(input: string): string | null {
+function decodeBase64(input: string): string | null {
   const normalized = input.replace(/-/g, "+").replace(/_/g, "/").replace(/\s+/g, "");
+  if (normalized.length === 0) return null;
   const padded = normalized + "=".repeat((4 - (normalized.length % 4)) % 4);
   try {
     const binary = atob(padded);
@@ -171,14 +151,13 @@ function tryBase64(input: string): string | null {
     for (let index = 0; index < binary.length; index += 1) {
       bytes[index] = binary.charCodeAt(index);
     }
-    const decoded = new TextDecoder("utf-8", { fatal: false }).decode(bytes);
-    return decoded.length > 0 ? decoded : null;
+    return new TextDecoder("utf-8", { fatal: false }).decode(bytes);
   } catch {
     return null;
   }
 }
 
-/** 把 JSON 对象收敛成 `Record<string, string>`；嵌套对象（如 meta）单独处理。 */
+/** 把 JSON 对象收敛成 `Record<string, string>`；`meta` 嵌套展开为 `meta.<key>`。 */
 function normalizeJsonFields(input: unknown): TransferFields | null {
   if (typeof input !== "object" || input === null || Array.isArray(input)) return null;
   const output: TransferFields = {};
@@ -194,7 +173,6 @@ function normalizeJsonFields(input: unknown): TransferFields | null {
       continue;
     }
 
-    // meta 允许嵌套对象：展开成 meta.<key> 形式的扁平键。
     if (key === "meta" && typeof rawValue === "object" && rawValue !== null && !Array.isArray(rawValue)) {
       for (const [metaKey, metaValue] of Object.entries(rawValue as Record<string, unknown>)) {
         if (typeof metaValue !== "string" && typeof metaValue !== "number" && typeof metaValue !== "boolean") {
@@ -211,208 +189,152 @@ function normalizeJsonFields(input: unknown): TransferFields | null {
 }
 
 /** NexusPHP 的 `字段#linkstr#值#linkstr#…` 交替结构。 */
-function parseLinkStr(text: string): TransferFields | null {
+function parseNexusFields(text: string): TransferFields | null {
   const tokens = text.split(LINKSTR);
   const output: TransferFields = {};
 
-  // 交替取：偶数下标是字段名，奇数下标是值；落单的最后一项忽略。
   for (let index = 0; index + 1 < tokens.length; index += 2) {
     const key = clean(tokens[index] ?? "", 64).trim();
     if (key.length === 0) continue;
     const max = LONG_KEYS.has(key) ? MAX_LONG_VALUE : MAX_SHORT_VALUE;
-    const value = clean(tokens[index + 1] ?? "", max);
     // 空值保留为空串：调用方据此区分「字段存在但为空」与「字段不存在」。
-    output[key] = value;
+    output[key] = clean(tokens[index + 1] ?? "", max);
   }
 
   return Object.keys(output).length > 0 ? output : null;
 }
 
 /**
+ * 从字段里取出内嵌的 .torrent。
+ *
+ * 接受 `torrent` 或 `torrent_b64` 两个**约定好的键名**。
+ * 取出后从 fields 删除，避免被当成「未识别字段」塞进描述。
+ */
+export function extractTorrent(fields: TransferFields): { base64: string; name: string } | null {
+  const key = ["torrent", "torrent_b64"].find((candidate) => {
+    const value = fields[candidate];
+    return typeof value === "string" && value.length > 0;
+  });
+  if (!key) return null;
+
+  const base64 = (fields[key] ?? "").replace(/^data:[^,]*,/, "").replace(/\s+/g, "");
+  const rawName = (fields.torrent_name ?? fields.torrentName ?? "").trim();
+  const name = rawName.length > 0 ? rawName.slice(0, 200) : "transfer.torrent";
+
+  delete fields[key];
+  delete fields.torrent_b64;
+  delete fields.torrent_name;
+  delete fields.torrentName;
+
+  if (base64.length === 0 || base64.length > MAX_TORRENT_BASE64) return null;
+  return { base64, name };
+}
+
+/** 把 base64 还原成字节，用于构造 File。失败返回 null。 */
+export function base64ToBytes(base64: string): Uint8Array | null {
+  const normalized = base64.replace(/-/g, "+").replace(/_/g, "/").replace(/\s+/g, "");
+  const padded = normalized + "=".repeat((4 - (normalized.length % 4)) % 4);
+  try {
+    const binary = atob(padded);
+    const bytes = new Uint8Array(binary.length);
+    for (let index = 0; index < binary.length; index += 1) {
+      bytes[index] = binary.charCodeAt(index);
+    }
+    return bytes;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * 解析 `location.hash`。
  *
- * 支持：
- * - `#separator#<base64>`（NexusPHP）
- * - `#<base64>`（本项目）
- * - `#<JSON 原文>`（手工调试用）
+ * 格式由前缀显式决定，不做嗅探：
+ * - `#separator#<base64>` → NexusPHP
+ * - `#<base64>` → 本项目 JSON
+ *
+ * 任一环节失败返回 null，由调用方给出明确提示。
  */
 export function parseTransferHash(hash: string): TransferParseResult | null {
   const raw = hash.startsWith("#") ? hash.slice(1) : hash;
   if (raw.length === 0 || raw.length > MAX_PAYLOAD_CHARS) return null;
 
-  // NexusPHP 在 base64 前面还有一段 `separator`，取最后一个 `#` 之后的内容。
-  const candidate = (raw.includes("#") ? raw.split("#").filter((part) => part.length > 0).pop() : raw) ?? "";
-  if (candidate.length === 0) return null;
+  const isNexus = raw.startsWith(NEXUS_PREFIX);
+  const payload = isNexus ? raw.slice(NEXUS_PREFIX.length) : raw;
+  if (payload.length === 0) return null;
 
-  // 先按 base64 解；解不出可读文本时退回原文（支持直接贴 JSON）。
-  const decoded = tryBase64(candidate);
-  const text = decoded !== null && looksPrintable(decoded) ? safeUrlDecode(decoded) : safeUrlDecode(candidate);
+  const decoded = decodeBase64(payload);
+  if (decoded === null) return null;
+
+  const text = isNexus ? urlDecode(decoded) : decoded;
+  if (text === null) return null;
+
   const trimmed = text.trim();
   if (trimmed.length === 0) return null;
 
-  if (trimmed.startsWith("{")) {
-    try {
-      const fields = normalizeJsonFields(JSON.parse(trimmed));
-      if (fields) return { format: "json", fields };
-    } catch {
-      // 不是合法 JSON，继续按 NexusPHP 结构尝试。
-    }
+  if (isNexus) {
+    const fields = parseNexusFields(trimmed);
+    return fields ? { format: "nexus", fields } : null;
   }
 
-  if (trimmed.includes(LINKSTR)) {
-    const fields = parseLinkStr(trimmed);
-    if (fields) return { format: "linkstr", fields };
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(trimmed);
+  } catch {
+    return null;
   }
 
-  return null;
-}
+  const fields = normalizeJsonFields(parsed);
+  if (!fields) return null;
 
-/** 从标题里尝试识别分辨率/来源，作为字段匹配失败时的兜底。 */
-function guessFromName(name: string): Record<string, string> {
-  const guesses: Record<string, string> = {};
-  const resolution = /\b(2160p|1080p|720p|480p)\b/i.exec(name);
-  if (resolution) guesses.resolution = resolution[1]!;
-  const source = /\b(UHD\s*BluRay|BluRay|WEB-DL|WEBRip|HDTV|DVDRip)\b/i.exec(name);
-  if (source) guesses.source = source[1]!;
-  const codec = /\b(x265|x264|AV1|H\.?265|H\.?264)\b/i.exec(name);
-  if (codec) guesses.codec = codec[1]!.replace(/\./g, "");
-  return guesses;
-}
-
-/** 值是否匹配字段选项（大小写与空白不敏感）。 */
-function matchOption(field: SectionField, value: string): string | null {
-  const target = value.trim().toLowerCase();
-  if (target.length === 0) return null;
-
-  const options = field.options ?? [];
-  const exact = options.find((option) => option.toLowerCase() === target);
-  if (exact) return exact;
-
-  // 别名：H264/H.264/AVC 都指向本项目的 x264 选项
-  const aliases = VALUE_ALIASES[field.key]?.[target] ?? [];
-  for (const alias of aliases) {
-    const found = options.find((option) => option.toLowerCase() === alias.toLowerCase());
-    if (found) return found;
-  }
-
-  // 前缀兜底：`UHD BluRay` ↔ `UHD BluRay ` 这类只差空白的写法
-  for (const option of options) {
-    if (option.toLowerCase().startsWith(target) || target.startsWith(option.toLowerCase())) {
-      return option;
-    }
-  }
-  return null;
+  const torrent = extractTorrent(fields);
+  return torrent ? { format: "json", fields, torrent } : { format: "json", fields };
 }
 
 /**
  * 把解析出的字段映射成本项目上传表单的预填值。
  *
- * 分区推断：优先用显式 `section`；否则按「能匹配到多少个分区字段」打分选最高分。
+ * 只有 payload 显式给出 `section` 时才映射分区字段；否则不动分区，
+ * 所有字段值原样进参考块，并提示用户手动选择。
  */
 export function buildPrefill(fields: TransferFields, sections: Section[]): TransferPrefill {
   const explicitSection = (fields.section ?? "").trim();
-  const rawName = (
-    fields.name ??
-    fields.torrentName ??
-    fields.torrent_name ??
-    ""
-  ).trim();
+  const section = explicitSection
+    ? (sections.find((item) => item.slug === explicitSection) ?? null)
+    : null;
 
-  const guesses = guessFromName(rawName);
-
-  /**
-   * 解析某个分区字段的取值。
-   *
-   * 返回 `source`（实际取用的源字段名）是为了后面把该键从「未识别」里排除 ——
-   * 否则 `codec_sel=H264` 映射成 `x264` 后，原文仍会被当成未识别内容重复塞进描述。
-   */
-  function resolveField(
-    section: Section,
-    field: SectionField,
-  ): { value: string; source: string } | null {
-    const candidates = [
-      field.key,
-      `${field.key}_sel`,
-      `meta.${field.key}`,
-      ...(FIELD_ALIASES[field.key] ?? []),
-    ];
-
-    for (const key of candidates) {
-      const value = fields[key];
-      if (value === undefined || value.trim().length === 0) continue;
-      if (field.type === "select" || field.type === "multiselect") {
-        const matched = matchOption(field, value);
-        if (matched) return { value: matched, source: key };
-        continue;
-      }
-      return { value: value.trim(), source: key };
-    }
-
-    // 兜底：从标题里猜（只对 select 字段做选项匹配）。
-    const guessed = guesses[field.key];
-    if (guessed) {
-      if (field.type === "select" || field.type === "multiselect") {
-        const matched = matchOption(field, guessed);
-        if (matched) return { value: matched, source: `name:${field.key}` };
-      } else {
-        return { value: guessed, source: `name:${field.key}` };
-      }
-    }
-
-    return null;
-  }
-
-  function scoreSection(section: Section): {
-    score: number;
-    meta: Record<string, string>;
-    used: Set<string>;
-  } {
-    const meta: Record<string, string> = {};
-    const used = new Set<string>();
-    let score = 0;
-    for (const field of section.fields) {
-      const resolved = resolveField(section, field);
-      if (resolved !== null) {
-        meta[field.key] = resolved.value;
-        used.add(resolved.source);
-        score += 1;
-      }
-    }
-    return { score, meta, used };
-  }
-
-  const scored = sections.map((section) => ({ section, ...scoreSection(section) }));
-
-  const chosen =
-    (explicitSection
-      ? scored.find((item) => item.section.slug === explicitSection)
-      : undefined) ??
-    // 没有显式分区时，取字段命中最多且至少命中一个的分区
-    scored.filter((item) => item.score > 0).sort((a, b) => b.score - a.score)[0] ??
-    scored[0];
-
-  const sectionSlug = chosen?.section.slug ?? null;
-  const meta = chosen?.meta ?? {};
+  const meta: Record<string, string> = {};
   /** 已被映射消费的源字段，不再进参考块。 */
-  const consumed = chosen?.used ?? new Set<string>();
+  const consumed = new Set<string>();
 
-  // 分类：显式指定且存在于目标分区时才采用，否则让用户自己选（保留默认第一个）
+  if (section) {
+    for (const field of section.fields) {
+      const resolved = resolveField(fields, field);
+      if (resolved === null) continue;
+      meta[field.key] = resolved.value;
+      consumed.add(resolved.source);
+    }
+  }
+
+  const rawName = (fields.name ?? "").trim();
+  const name = clean(rawName, MAX_SHORT_VALUE);
+
+  // 分类：显式指定且属于目标分区时才采用。
   const explicitCategory = (fields.category ?? "").trim();
   const categorySlug =
-    explicitCategory && chosen?.section.categories.some((item) => item.slug === explicitCategory)
+    section && explicitCategory && section.categories.some((item) => item.slug === explicitCategory)
       ? explicitCategory
       : null;
 
-  // 标签：NexusPHP 的 labels，`0` 表示无标签
-  const tags = (fields.labels ?? fields.tags ?? "")
+  // 标签：NexusPHP 的 labels，`0` 表示无标签。
+  const tags = (fields.labels ?? "")
     .split(/[,，、\s]+/)
     .map((tag) => tag.trim())
     .filter((tag) => tag.length > 0 && tag !== "0")
     .slice(0, 8);
 
-  // 描述：副标题 + 正文 + 未识别字段参考块
   const smallDescr = (fields.small_descr ?? "").trim();
-  const body = (fields.descr ?? fields.description ?? "").trim();
+  const body = (fields.descr ?? "").trim();
 
   const parts: string[] = [];
   if (smallDescr) parts.push(`**${smallDescr}**`);
@@ -425,18 +347,13 @@ export function buildPrefill(fields: TransferFields, sections: Section[]): Trans
     if (CONSUMED_KEYS.has(key)) continue;
     if (key.startsWith("meta.")) continue;
     if (consumed.has(key)) continue;
-    if (consumed.has(key.replace(/_sel$/, ""))) continue;
-    if (Object.values(meta).some((metaValue) => metaValue === value)) continue;
     const trimmed = value.trim();
     if (trimmed.length === 0) continue;
-    // 布尔/占位式取值没有信息量，跳过
     if (trimmed === "0" || trimmed.toLowerCase() === "false" || trimmed === "-") continue;
-    // 描述里已经包含就不重复追加
     if (body.includes(trimmed) || smallDescr.includes(trimmed)) continue;
 
     unknownKeys.push(key);
     referenceLines.push(`- **${key}**: ${trimmed}`);
-    // 参考块总量也要有上限，避免描述被撑爆
     if (referenceLines.join("\n").length > MAX_LONG_VALUE) break;
   }
 
@@ -447,18 +364,60 @@ export function buildPrefill(fields: TransferFields, sections: Section[]): Trans
   const description = parts.join("\n\n").slice(0, MAX_LONG_VALUE);
 
   let recognized = Object.keys(meta).length;
-  if (rawName) recognized += 1;
+  if (name) recognized += 1;
   if (description) recognized += 1;
   if (tags.length > 0) recognized += 1;
 
   return {
-    sectionSlug,
+    sectionSlug: section?.slug ?? null,
     categorySlug,
-    name: clean(rawName, MAX_SHORT_VALUE),
+    name,
     description,
     tags,
     meta,
     recognized,
     unknownKeys,
+    needsSection: section === null,
   };
+}
+
+/**
+ * 解析单个分区字段的取值。
+ *
+ * 取值来源按固定顺序：字段 key、`<key>_sel`、`meta.<key>`、NexusPHP 字段名映射表。
+ * 命中第一个非空值即采用；**不做前缀/别名/标题推断**。
+ *
+ * 选项型字段要求值与原选项**完全一致**（区分大小写之外的差异一律不认），
+ * 不一致就当没填，值会进参考块。
+ */
+function resolveField(
+  fields: TransferFields,
+  field: SectionField,
+): { value: string; source: string } | null {
+  const candidates = [
+    field.key,
+    `${field.key}_sel`,
+    `meta.${field.key}`,
+    ...(NEXUS_FIELD_NAMES[field.key] ?? []),
+  ];
+
+  for (const key of candidates) {
+    const raw = fields[key];
+    if (raw === undefined) continue;
+    const value = raw.trim();
+    if (value.length === 0) continue;
+
+    if (field.type === "select" || field.type === "multiselect") {
+      // 只忽略大小写差异，不做前缀/别名/语义匹配：`1080P` 视为 `1080p`，
+      // 但 `H265` 不会被当成 `x265`（两者是不同概念）。
+      const options = field.options ?? [];
+      const matched = options.find((option) => option.toLowerCase() === value.toLowerCase());
+      if (!matched) continue;
+      return { value: matched, source: key };
+    }
+
+    return { value, source: key };
+  }
+
+  return null;
 }

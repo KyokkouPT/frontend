@@ -1,6 +1,7 @@
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { cn } from "@/lib/cn";
+import { bbcodeToMarkdown } from "@/lib/bbcode";
 
 const components: Components = {
   h1: ({ children }) => <h2 className="mt-3 text-base font-semibold text-fg-0">{children}</h2>,
@@ -43,8 +44,18 @@ const components: Components = {
   td: ({ children }) => <td className="border-b border-line/60 px-2 py-1">{children}</td>,
 };
 
-/** 用户可见的管理员 Markdown 文案；默认不渲染原始 HTML。 */
+/**
+ * 用户可见的富文本（简介、规则、公告等）。
+ *
+ * **同时兼容 Markdown 与 BBCode**：先把 BBCode 归一成 Markdown 再交给
+ * `react-markdown` 渲染。这样只需维护一套样式与一套安全边界
+ * （`react-markdown` 默认不渲染原始 HTML），不用为 BBCode 再引入一个渲染器。
+ *
+ * 纯 Markdown 内容会原样通过（转换器对不含 BBCode 的文本是幂等的）。
+ */
 export function Markdown({ children, className }: { children: string; className?: string }) {
+  const source = bbcodeToMarkdown(children);
+
   return (
     <div
       className={cn(
@@ -54,7 +65,7 @@ export function Markdown({ children, className }: { children: string; className?
       )}
     >
       <ReactMarkdown remarkPlugins={[remarkGfm]} components={components}>
-        {children}
+        {source}
       </ReactMarkdown>
     </div>
   );
