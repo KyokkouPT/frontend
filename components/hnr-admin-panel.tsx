@@ -1,0 +1,597 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import type {
+  HnrObligationItem,
+  HnrObligationsResponse,
+  HnrPoliciesResponse,
+  HnrPolicy,
+  UpdateHnrPolicyBody,
+} from "@kyokkou/contracts";
+import { ApiClientError, apiFetch } from "@/lib/api/client";
+import { formatDateTime, formatDuration } from "@/lib/format";
+import { Badge, type BadgeTone } from "./ui/badge";
+import { Button } from "./ui/button";
+import { DataTable, TBody, TD, TH, THead, TR } from "./ui/data-table";
+import { EmptyState } from "./ui/empty-state";
+import { Field, Input } from "./ui/field";
+import { Notice } from "./notice";
+import { Panel } from "./ui/panel";
+
+const STATUS: Record<string, { label: string; tone: BadgeTone }> = {
+  inspecting: { label: "考察中", tone: "accent" },
+  unreached: { label: "未达标", tone: "danger" },
+  reached: { label: "已达标", tone: "ok" },
+  pardoned: { label: "已豁免", tone: "muted" },
+};
+
+const STATUS_FILTERS = [
+  { value: "", label: "全部状态" },
+  { value: "inspecting", label: "考察中" },
+  { value: "unreached", label: "未达标" },
+  { value: "reached", label: "已达标" },
+  { value: "pardoned", label: "已豁免" },
+] as const;
+
+type PolicyDraft = {
+  id: number;
+  enabled: boolean;
+  min_download: number;
+  seed_seconds: number;
+  deadline_days: number;
+};
+
+const DAY = 86_400;
+
+function toDraft(policy: HnrPolicy): PolicyDraft {
+  return {
+    id: policy.id,
+    enabled: policy.enabled,
+    min_download: policy.min_download,
+    seed_seconds: policy.seed_seconds,
+    deadline_days: policy.deadline_days,
+  };
+}
+
+/**
+ * H&R 站务面板。
+ *
+ * 两块：策略（全局 + 各分区）和义务列表（筛选 + 单条/批量豁免）。
+ *
+ * 豁免是处罚类动作，所以理由必填（≥2 字）且后端写审计；
+ * `reached` / `pardoned` 的记录前端直接禁用勾选，不制造会被跳过的无效操作。
+ */
+export function HnrAdminPanel({
+  policies,
+  initialObligations,
+  sections,
+  canEditPolicy,
+}: {
+  policies: HnrPoliciesResponse;
+  initialObligations: HnrObligationsResponse;
+  sections: { slug: string; name: string }[];
+  /** 没有 `staff.settings` 时只读展示，避免点出一个必然 403 的保存。 */
+  canEditPolicy: boolean;
+}) {
+  const router = useRouter();
+
+  /* ---------------- 策略 ---------------- */
+
+  const [drafts, setDrafts] = useState<Record<string, PolicyDraft>>(() => {
+    const entries = policies.items.map(
+      (policy) => [policy.section_slug ?? "", toDraft(policy)] as const,
+    );
+    return Object.fromEntries(entries);
+  });
+  const [policySaving, setPolicySaving] = useState<string | null>(null);
+  const [policyError, setPolicyError] = useState<string | null>(null);
+  const [policyNotice, setPolicyNotice] = useState<string | null>(null);
+
+  function updateDraft(key: string, patch: Partial<PolicyDraft>) {
+    setDrafts((previous) => {
+      const base = previous[key] ?? {
+        id: 0,
+        enabled: true,
+        min_download: 0,
+        seed_seconds: 259_200,
+        deadline_days: 14,
+      };
+      return { ...previous, [key]: { ...base, ...patch } };
+    });
+  }
+
+  async function savePolicy(sectionSlug: string | null) {
+    const key = sectionSlug ?? "";
+    const draft = drafts[key];
+    if (!draft) return;
+
+    setPolicySaving(key);
+    setPolicyError(null);
+    setPolicyNotice(null);
+    try {
+      const body: UpdateHnrPolicyBody = {
+        section_slug: sectionSlug,
+        enabled: draft.enabled,
+        min_download: Math.max(0, Math.floor(draft.min_download)),
+        seed_seconds: Math.max(0, Math.floor(draft.seed_seconds)),
+        deadline_days: Math.max(1, Math.floor(draft.deadline_days)),
+      };
+      await apiFetch<{ ok: true }>("/api/v1/staff/hnr/policies", {
+        method: "PUT",
+        body: JSON.stringify(body),
+      });
+      setPolicyNotice(
+        `已保存${sectionSlug === null ? "全局" : `分区 ${sectionSlug}`}策略。新策略从下一条义务开始生效，已有义务保持创建时的要求。`,
+      );
+      router.refresh();
+    } catch (caught) {
+      setPolicyError(caught instanceof ApiClientError ? caught.message : "保存失败，请稍后重试");
+    } finally {
+      setPolicySaving(null);
+    }
+  }
+
+  const sectionOptions = useMemo(() => {
+    const known = new Set(Object.keys(drafts).filter((key) => key !== ""));
+    return sections.filter((section) => !known.has(section.slug));
+  }, [drafts, sections]);
+
+  /**
+   * 策略卡片 = 已有策略 + 本次新加的分区草稿。
+   *
+   * 只遍历 `policies.items` 会让"点了 + 分区"之后什么都不出现 ——
+   * 新草稿在 drafts 里但没有对应的 policy 行（已踩过）。
+   */
+  const cards = useMemo(() => {
+    const list = policies.items.map((policy) => ({
+      key: policy.section_slug ?? "",
+      sectionSlug: policy.section_slug,
+      title: policy.section_name ?? "全局策略",
+      isGlobal: policy.section_id === null,
+    }));
+    const known = new Set(list.map((card) => card.key));
+    for (const key of Object.keys(drafts)) {
+      if (known.has(key)) continue;
+      const section = sections.find((item) => item.slug === key);
+      list.push({ key, sectionSlug: key, title: section?.name ?? key, isGlobal: false });
+    }
+    return list;
+  }, [policies.items, drafts, sections]);
+
+  /* ---------------- 义务列表 ---------------- */
+
+  const [items, setItems] = useState<HnrObligationItem[]>(initialObligations.items);
+  const [nextCursor, setNextCursor] = useState<number | null>(initialObligations.next_cursor);
+  const [counts, setCounts] = useState(initialObligations.counts);
+  const [status, setStatus] = useState("");
+  const [username, setUsername] = useState("");
+  const [selected, setSelected] = useState<Set<number>>(new Set());
+  const [reason, setReason] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [acting, setActing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const selectable = items.filter(
+    (item) => item.status === "inspecting" || item.status === "unreached",
+  );
+
+  async function reload(cursor?: number) {
+    setLoading(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const params = new URLSearchParams();
+      if (status) params.set("status", status);
+      if (username.trim()) params.set("username", username.trim());
+      if (cursor !== undefined) params.set("before", String(cursor));
+      params.set("limit", "50");
+
+      const data = await apiFetch<HnrObligationsResponse>(
+        `/api/v1/staff/hnr/obligations?${params.toString()}`,
+      );
+      setItems(cursor === undefined ? data.items : [...items, ...data.items]);
+      setNextCursor(data.next_cursor);
+      setCounts(data.counts);
+      setSelected(new Set());
+    } catch (caught) {
+      setError(caught instanceof ApiClientError ? caught.message : "加载失败，请稍后重试");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  function toggle(id: number) {
+    setSelected((previous) => {
+      const next = new Set(previous);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  function toggleAll() {
+    setSelected((previous) =>
+      previous.size === selectable.length ? new Set() : new Set(selectable.map((item) => item.id)),
+    );
+  }
+
+  async function pardon(ids: number[]) {
+    if (reason.trim().length < 2) {
+      setError("请填写豁免理由（至少 2 个字）");
+      return;
+    }
+    setActing(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const result = await apiFetch<{ pardoned: number; skipped: { id: number; reason: string }[] }>(
+        "/api/v1/staff/hnr/obligations/pardon-bulk",
+        {
+          method: "POST",
+          body: JSON.stringify({ ids, reason: reason.trim() }),
+        },
+      );
+      const message =
+        result.skipped.length === 0
+          ? `已豁免 ${String(result.pardoned)} 条。`
+          : `已豁免 ${String(result.pardoned)} 条，跳过 ${String(result.skipped.length)} 条：${result.skipped
+              .map((item) => `#${String(item.id)} ${item.reason}`)
+              .join("；")}`;
+      setReason("");
+      // 必须先 reload 再 setNotice：reload 会清空 notice（踩过，点了看不到反馈）。
+      await reload();
+      setNotice(message);
+      router.refresh();
+    } catch (caught) {
+      setError(caught instanceof ApiClientError ? caught.message : "豁免失败，请稍后重试");
+    } finally {
+      setActing(false);
+    }
+  }
+
+  async function settle() {
+    setActing(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const result = await apiFetch<{ ok: true; changed: number }>("/api/v1/staff/hnr/settle", {
+        method: "POST",
+        body: JSON.stringify({}),
+      });
+      const message = `结算完成，${String(result.changed)} 条记录状态变化。`;
+      await reload();
+      setNotice(message);
+      router.refresh();
+    } catch (caught) {
+      setError(caught instanceof ApiClientError ? caught.message : "结算失败，请稍后重试");
+    } finally {
+      setActing(false);
+    }
+  }
+
+  /* ---------------- 渲染 ---------------- */
+
+  const total =
+    counts.inspecting + counts.unreached + counts.reached + counts.pardoned;
+
+  return (
+    <div className="grid gap-4">
+      {error && <Notice tone="warn">{error}</Notice>}
+      {notice && <Notice tone="info">{notice}</Notice>}
+
+      <Panel
+        title="策略"
+        description="分区策略优先于全局策略；关闭后该分区不再产生新的 H&R 记录。"
+      >
+        {policyError && <Notice tone="warn">{policyError}</Notice>}
+        {policyNotice && <Notice tone="info">{policyNotice}</Notice>}
+
+        <div className="grid gap-4">
+          {cards.map((card) => {
+            const key = card.key;
+            const draft = drafts[key];
+            if (!draft) return null;
+            return (
+              <div key={key || "global"} className="rounded-md border border-line bg-surface-1 p-4">
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm font-medium text-fg-0">{card.title}</span>
+                    <Badge tone={card.isGlobal ? "outline" : "default"}>
+                      {card.isGlobal ? "默认" : card.key}
+                    </Badge>
+                    {!draft.enabled && <Badge tone="muted">已关闭</Badge>}
+                  </div>
+                  {canEditPolicy && (
+                    <Button
+                      type="button"
+                      variant="default"
+                      disabled={policySaving === key}
+                      onClick={() => void savePolicy(card.sectionSlug)}
+                    >
+                      {policySaving === key ? "保存中…" : "保存"}
+                    </Button>
+                  )}
+                </div>
+
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                  <Field label="启用" htmlFor={`hnr-enabled-${key || "global"}`}>
+                    <label className="flex h-9 items-center gap-2 text-sm text-fg-1">
+                      <input
+                        id={`hnr-enabled-${key || "global"}`}
+                        type="checkbox"
+                        className="size-4 accent-accent"
+                        checked={draft.enabled}
+                        disabled={!canEditPolicy}
+                        onChange={(event) => updateDraft(key, { enabled: event.target.checked })}
+                      />
+                      {draft.enabled ? "开启" : "关闭"}
+                    </label>
+                  </Field>
+
+                  <Field
+                    label="触发下载量（字节）"
+                    htmlFor={`hnr-min-${key || "global"}`}
+                    hint="下载量达到该值才产生义务；0 表示只要有下载就产生"
+                  >
+                    <Input
+                      id={`hnr-min-${key || "global"}`}
+                      disabled={!canEditPolicy}
+                      type="number"
+                      min={0}
+                      value={draft.min_download}
+                      onChange={(event) =>
+                        updateDraft(key, { min_download: Number(event.target.value) })
+                      }
+                    />
+                  </Field>
+
+                  <Field
+                    label="应做种小时数"
+                    htmlFor={`hnr-seed-${key || "global"}`}
+                    hint={`约 ${formatDuration(draft.seed_seconds)}`}
+                  >
+                    <Input
+                      id={`hnr-seed-${key || "global"}`}
+                      disabled={!canEditPolicy}
+                      type="number"
+                      min={0}
+                      value={Math.round(draft.seed_seconds / 3600)}
+                      onChange={(event) =>
+                        updateDraft(key, { seed_seconds: Number(event.target.value) * 3600 })
+                      }
+                    />
+                  </Field>
+
+                  <Field
+                    label="考察期（天）"
+                    htmlFor={`hnr-deadline-${key || "global"}`}
+                    hint="超期仍未达标即记为未达标"
+                  >
+                    <Input
+                      id={`hnr-deadline-${key || "global"}`}
+                      disabled={!canEditPolicy}
+                      type="number"
+                      min={1}
+                      value={draft.deadline_days}
+                      onChange={(event) =>
+                        updateDraft(key, { deadline_days: Number(event.target.value) })
+                      }
+                    />
+                  </Field>
+                </div>
+              </div>
+            );
+          })}
+
+          {canEditPolicy && sectionOptions.length > 0 && (
+            <div className="rounded-md border border-dashed border-line-strong bg-surface-1 p-4">
+              <p className="mb-2 text-xs text-fg-2">为以下分区单独配置（不配置则继承全局）：</p>
+              <div className="flex flex-wrap gap-2">
+                {sectionOptions.map((section) => (
+                  <Button
+                    key={section.slug}
+                    type="button"
+                    variant="ghost"
+                    disabled={policySaving !== null}
+                    onClick={() => {
+                      setDrafts((previous) => ({
+                        ...previous,
+                        [section.slug]: {
+                          id: 0,
+                          enabled: true,
+                          min_download: drafts[""]?.min_download ?? 0,
+                          seed_seconds: drafts[""]?.seed_seconds ?? 259_200,
+                          deadline_days: drafts[""]?.deadline_days ?? 14,
+                        },
+                      }));
+                    }}
+                  >
+                    + {section.name}
+                  </Button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      </Panel>
+
+      <Panel
+        title="H&R 义务"
+        description={`共 ${String(total)} 条：考察中 ${String(counts.inspecting)}、未达标 ${String(counts.unreached)}、已达标 ${String(counts.reached)}、已豁免 ${String(counts.pardoned)}`}
+        right={
+          <Button type="button" variant="default" disabled={acting} onClick={() => void settle()}>
+            立即结算
+          </Button>
+        }
+      >
+        <div className="grid gap-3">
+          <div className="grid gap-3 sm:grid-cols-[160px_1fr_auto]">
+            <Field label="状态" htmlFor="hnr-filter-status">
+              <select
+                id="hnr-filter-status"
+                className="h-9 w-full rounded-sm border border-line bg-surface-0 px-2 text-sm text-fg-0 focus:border-accent focus:outline-none"
+                value={status}
+                onChange={(event) => setStatus(event.target.value)}
+              >
+                {STATUS_FILTERS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </Field>
+
+            <Field label="用户名" htmlFor="hnr-filter-user" hint="精确匹配，区分大小写由后端统一小写处理">
+              <Input
+                id="hnr-filter-user"
+                value={username}
+                placeholder="留空表示不筛选"
+                onChange={(event) => setUsername(event.target.value)}
+              />
+            </Field>
+
+            <div className="flex items-end">
+              <Button type="button" variant="default" disabled={loading} onClick={() => void reload()}>
+                {loading ? "查询中…" : "查询"}
+              </Button>
+            </div>
+          </div>
+
+          {/* 理由栏常驻：单条豁免也要用它，不能只在勾选后才出现（否则单条按钮永远点不动）。 */}
+          <div className="grid gap-2 rounded-md border border-line bg-surface-1 p-3">
+            <Field
+              label="豁免理由（必填，写入审计）"
+              htmlFor="hnr-reason"
+              hint="单条豁免点行尾按钮；批量豁免勾选后点右侧按钮"
+            >
+              <div className="flex flex-wrap items-center gap-2">
+                <Input
+                  id="hnr-reason"
+                  className="max-w-md"
+                  value={reason}
+                  placeholder="例如：资源被删，用户已申诉"
+                  onChange={(event) => setReason(event.target.value)}
+                />
+                <Button
+                  type="button"
+                  disabled={acting || selected.size === 0 || reason.trim().length < 2}
+                  onClick={() => void pardon([...selected])}
+                >
+                  {selected.size > 0 ? `豁免所选 ${String(selected.size)} 条` : "豁免所选"}
+                </Button>
+                {selected.size > 0 && (
+                  <Button type="button" variant="ghost" onClick={() => setSelected(new Set())}>
+                    取消选择
+                  </Button>
+                )}
+              </div>
+            </Field>
+          </div>
+
+          {items.length === 0 ? (
+            <EmptyState
+              title="没有匹配的 H&R 记录"
+              description="换个筛选条件，或确认策略已启用（关闭策略不会产生新记录）。"
+            />
+          ) : (
+            <DataTable minWidth="920px">
+              <THead>
+                <TR>
+                  <TH className="w-10">
+                    {selectable.length > 0 && (
+                      <input
+                        type="checkbox"
+                        className="size-4 accent-accent"
+                        aria-label="全选可豁免记录"
+                        checked={selected.size > 0 && selected.size === selectable.length}
+                        onChange={toggleAll}
+                      />
+                    )}
+                  </TH>
+                  <TH>用户</TH>
+                  <TH>种子</TH>
+                  <TH>状态</TH>
+                  <TH>进度</TH>
+                  <TH>截止</TH>
+                  <TH className="w-24">操作</TH>
+                </TR>
+              </THead>
+              <TBody>
+                {items.map((item) => {
+                  const state = STATUS[item.status] ?? { label: item.status, tone: "default" as BadgeTone };
+                  const canPardon = item.status === "inspecting" || item.status === "unreached";
+                  const percent =
+                    item.required_seconds <= 0
+                      ? 100
+                      : Math.min(100, Math.round((item.seeded_seconds / item.required_seconds) * 100));
+                  return (
+                    <TR key={item.id}>
+                      <TD>
+                        {canPardon && (
+                          <input
+                            type="checkbox"
+                            className="size-4 accent-accent"
+                            aria-label={`选择 ${item.username} 的 ${item.torrent_name}`}
+                            checked={selected.has(item.id)}
+                            onChange={() => toggle(item.id)}
+                          />
+                        )}
+                      </TD>
+                      <TD className="text-sm">{item.username}</TD>
+                      <TD className="max-w-[280px] truncate text-sm" title={item.torrent_name}>
+                        {item.torrent_name}
+                        {item.section_slug && (
+                          <span className="ml-1 text-xs text-fg-2">/{item.section_slug}</span>
+                        )}
+                      </TD>
+                      <TD>
+                        <Badge tone={state.tone}>{state.label}</Badge>
+                        {item.pardon_reason && (
+                          <div className="mt-1 text-[11px] text-fg-2" title={item.pardon_reason}>
+                            {item.pardoned_by_name ?? "站务"}：{item.pardon_reason}
+                          </div>
+                        )}
+                      </TD>
+                      <TD className="font-mono text-xs text-fg-2">
+                        {formatDuration(item.seeded_seconds)} / {formatDuration(item.required_seconds)}
+                        <span className="ml-1 text-fg-2">({String(percent)}%)</span>
+                      </TD>
+                      <TD className="text-xs text-fg-2">{formatDateTime(item.deadline_at)}</TD>
+                      <TD>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          disabled={!canPardon || acting || reason.trim().length < 2}
+                          title={
+                            reason.trim().length < 2
+                              ? "先填写上方豁免理由"
+                              : canPardon
+                                ? "豁免这一条"
+                                : "该状态无需豁免"
+                          }
+                          onClick={() => void pardon([item.id])}
+                        >
+                          豁免
+                        </Button>
+                      </TD>
+                    </TR>
+                  );
+                })}
+              </TBody>
+            </DataTable>
+          )}
+
+          {nextCursor !== null && (
+            <div className="flex justify-center">
+              <Button type="button" variant="default" disabled={loading} onClick={() => void reload(nextCursor)}>
+                {loading ? "加载中…" : "加载更多"}
+              </Button>
+            </div>
+          )}
+        </div>
+      </Panel>
+    </div>
+  );
+}
