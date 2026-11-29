@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import type { UserProfile } from "@kyokkou/contracts";
+import type { FriendshipState, UserProfile } from "@kyokkou/contracts";
 import { getBootstrap } from "@/lib/bootstrap";
 import { ServerFetchError, serverFetch } from "@/lib/api/server";
 import { formatBytes, formatDate, formatDuration, formatNumber, formatRatio } from "@/lib/format";
@@ -8,6 +8,7 @@ import { Notice } from "@/components/notice";
 import { TorrentRow } from "@/components/torrent-row";
 import { Panel } from "@/components/ui/panel";
 import { StatCard } from "@/components/ui/stat";
+import { FriendActions } from "@/components/friend-actions";
 
 export const dynamic = "force-dynamic";
 
@@ -20,8 +21,13 @@ export default async function UserPage({ params }: { params: Promise<{ name: str
   const me = bootstrap?.me ?? null;
 
   let profile: UserProfile;
+  let friendship: FriendshipState = { status: "none" };
   try {
     profile = await serverFetch<UserProfile>(`/api/v1/users/${encodeURIComponent(decoded)}`);
+    // 关系状态单独取：未登录时后端恒返回 none。
+    friendship = await serverFetch<FriendshipState>(
+      `/api/v1/users/${encodeURIComponent(decoded)}/friendship`,
+    );
   } catch (error) {
     if (error instanceof ServerFetchError && error.status === 404) notFound();
     const message =
@@ -46,6 +52,15 @@ export default async function UserPage({ params }: { params: Promise<{ name: str
       <PageHeader
         title={profile.name}
         description={`${profile.class.name} · rank ${String(profile.class.rank)} · 加入于 ${formatDate(profile.joined_at)}`}
+        actions={
+          me && me.username !== profile.name ? (
+            <FriendActions
+              username={profile.name}
+              initial={friendship.status}
+              loggedIn
+            />
+          ) : undefined
+        }
       />
 
       <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
