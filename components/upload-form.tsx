@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { Section, UploadResponse } from "@kyokkou/contracts";
 import { ApiClientError, apiUpload } from "@/lib/api/client";
@@ -8,6 +8,7 @@ import { Button } from "./ui/button";
 import { Field, Input, Select, Textarea } from "./ui/field";
 import { Notice } from "./notice";
 import { Panel } from "./ui/panel";
+import { buildPrefill, parseTransferHash } from "@/lib/upload-transfer";
 
 const MAX_BYTES = 5 * 1024 * 1024;
 
@@ -24,6 +25,65 @@ export function UploadForm({ sections }: { sections: Section[] }) {
   const [fieldValues, setFieldValues] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const [transferNotice, setTransferNotice] = useState<string | null>(null);
+  const appliedHash = useRef<string | null>(null);
+
+  /**
+   * 从 URL fragment 预填表单（转种）。
+   *
+   * fragment 不会发给服务器，只能在客户端读。只预填、不自动提交；
+   * 用户仍需自己选 .torrent 文件并点提交。
+   *
+   * 两个触发点：
+   * 1. 首次挂载（从站外点链接过来）；
+   * 2. `hashchange` —— 用户在本页地址栏粘贴带 fragment 的链接时，
+   *    浏览器只做同文档导航、不重载页面，只靠 effect 不会生效（实测踩到）。
+   *
+   * 用 ref 记录已应用的 hash：既避免 strict mode 重复应用，
+   * 也避免同一份 payload 反复覆盖用户后续的手工修改。
+   */
+  const applyTransfer = useCallback(() => {
+    const hash = window.location.hash;
+    if (hash.length === 0 || appliedHash.current === hash) return;
+    appliedHash.current = hash;
+
+    const parsed = parseTransferHash(hash);
+    if (!parsed) {
+      setTransferNotice("链接里的转种信息无法解析，已忽略。请确认链接完整。");
+      return;
+    }
+
+    const prefill = buildPrefill(parsed.fields, sections);
+
+    if (prefill.sectionSlug) {
+      setSectionSlug(prefill.sectionSlug);
+      const target = sections.find((item) => item.slug === prefill.sectionSlug);
+      setCategorySlug(prefill.categorySlug ?? target?.categories[0]?.slug ?? "");
+    }
+    if (prefill.name) setName(prefill.name);
+    if (prefill.description) setDescription(prefill.description);
+    if (prefill.tags.length > 0) setTags(prefill.tags.join(","));
+    if (Object.keys(prefill.meta).length > 0) setFieldValues(prefill.meta);
+
+    const parts: string[] = [];
+    if (prefill.recognized > 0) parts.push(`已从链接预填 ${String(prefill.recognized)} 项`);
+    if (prefill.unknownKeys.length > 0) {
+      parts.push(
+        `${String(prefill.unknownKeys.length)} 项未识别内容（${prefill.unknownKeys
+          .slice(0, 5)
+          .join("、")}${prefill.unknownKeys.length > 5 ? "…" : ""}）已附在描述末尾`,
+      );
+    }
+    setTransferNotice(
+      parts.length > 0 ? `${parts.join("；")}。请核对后再提交。` : "链接里没有可预填的字段。",
+    );
+  }, [sections]);
+
+  useEffect(() => {
+    applyTransfer();
+    window.addEventListener("hashchange", applyTransfer);
+    return () => window.removeEventListener("hashchange", applyTransfer);
+  }, [applyTransfer]);
 
   const section = sections.find((item) => item.slug === sectionSlug);
   const categories = section?.categories ?? [];
@@ -219,6 +279,7 @@ export function UploadForm({ sections }: { sections: Section[] }) {
         </Panel>
       )}
 
+      {transferNotice && <Notice tone="info">{transferNotice}</Notice>}
       {error && <Notice tone="warn">{error}</Notice>}
 
       <div className="flex items-center gap-3">
