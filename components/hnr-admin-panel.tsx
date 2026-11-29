@@ -37,6 +37,7 @@ const STATUS_FILTERS = [
 type PolicyDraft = {
   id: number;
   enabled: boolean;
+  include_rate: number;
   min_download: number;
   seed_seconds: number;
   deadline_days: number;
@@ -48,6 +49,7 @@ function toDraft(policy: HnrPolicy): PolicyDraft {
   return {
     id: policy.id,
     enabled: policy.enabled,
+    include_rate: policy.include_rate,
     min_download: policy.min_download,
     seed_seconds: policy.seed_seconds,
     deadline_days: policy.deadline_days,
@@ -93,6 +95,7 @@ export function HnrAdminPanel({
       const base = previous[key] ?? {
         id: 0,
         enabled: true,
+        include_rate: 100,
         min_download: 0,
         seed_seconds: 259_200,
         deadline_days: 14,
@@ -113,6 +116,7 @@ export function HnrAdminPanel({
       const body: UpdateHnrPolicyBody = {
         section_slug: sectionSlug,
         enabled: draft.enabled,
+        include_rate: Math.min(100, Math.max(0, Math.floor(draft.include_rate))),
         min_download: Math.max(0, Math.floor(draft.min_download)),
         seed_seconds: Math.max(0, Math.floor(draft.seed_seconds)),
         deadline_days: Math.max(1, Math.floor(draft.deadline_days)),
@@ -283,7 +287,7 @@ export function HnrAdminPanel({
 
       <Panel
         title="策略"
-        description="分区策略优先于全局策略；关闭后该分区不再产生新的 H&R 记录。"
+        description="分区策略优先于全局；关闭后该分区不再产生新记录。触发门槛由「完成率」和「最小下载量」共同决定，两个都要满足。"
       >
         {policyError && <Notice tone="warn">{policyError}</Notice>}
         {policyNotice && <Notice tone="info">{policyNotice}</Notice>}
@@ -315,7 +319,7 @@ export function HnrAdminPanel({
                   )}
                 </div>
 
-                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
                   <Field label="启用" htmlFor={`hnr-enabled-${key || "global"}`}>
                     <label className="flex h-9 items-center gap-2 text-sm text-fg-1">
                       <input
@@ -331,9 +335,27 @@ export function HnrAdminPanel({
                   </Field>
 
                   <Field
-                    label="触发下载量（字节）"
+                    label="完成率（%）"
+                    htmlFor={`hnr-rate-${key || "global"}`}
+                    hint="按种子自身大小算：100 = 下完整颗才产生义务；0 = 关闭比例门槛"
+                  >
+                    <Input
+                      id={`hnr-rate-${key || "global"}`}
+                      type="number"
+                      min={0}
+                      max={100}
+                      disabled={!canEditPolicy}
+                      value={draft.include_rate}
+                      onChange={(event) =>
+                        updateDraft(key, { include_rate: Number(event.target.value) })
+                      }
+                    />
+                  </Field>
+
+                  <Field
+                    label="最小下载量（字节）"
                     htmlFor={`hnr-min-${key || "global"}`}
-                    hint="下载量达到该值才产生义务；0 表示只要有下载就产生"
+                    hint="小于这个量的种子不追究；0 = 关闭绝对门槛"
                   >
                     <Input
                       id={`hnr-min-${key || "global"}`}
@@ -401,6 +423,7 @@ export function HnrAdminPanel({
                         [section.slug]: {
                           id: 0,
                           enabled: true,
+                          include_rate: drafts[""]?.include_rate ?? 100,
                           min_download: drafts[""]?.min_download ?? 0,
                           seed_seconds: drafts[""]?.seed_seconds ?? 259_200,
                           deadline_days: drafts[""]?.deadline_days ?? 14,
