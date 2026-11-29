@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import type {
   BonusFormulaPreviewResponse,
   BonusFormulaTorrentTerm,
+  FormulaPresetsResponse,
 } from "@kyokkou/contracts";
 import { ApiClientError, apiFetch } from "@/lib/api/client";
 import { Button } from "./ui/button";
@@ -42,6 +43,7 @@ function formatNumber(value: number): string {
 
 export function BonusFormulaPanel({
   initial,
+  presets,
   kind = "bonus",
   savePath = "/api/v1/staff/settings",
 }: {
@@ -51,6 +53,8 @@ export function BonusFormulaPanel({
     next_run_at?: number | null;
     default_formula?: string;
   };
+  /** 预设模板；传空数组时不渲染预设区。 */
+  presets: FormulaPresetsResponse["items"];
   kind?: "bonus" | "seed_points";
   savePath?: string;
 }) {
@@ -60,6 +64,7 @@ export function BonusFormulaPanel({
   const [formula, setFormula] = useState(initial.formula);
   const [nextRun, setNextRun] = useState<number | null>(initial.next_run_at ?? null);
   const [preview, setPreview] = useState<BonusFormulaPreviewResponse | null>(null);
+  const [presetKey, setPresetKey] = useState<string>(presets[0]?.key ?? "");
   const [pending, setPending] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -141,6 +146,49 @@ export function BonusFormulaPanel({
         {!isSeedPoints && (
           <Field label="魔力值 cron" htmlFor="bonus-cron" hint="默认 0 * * * *；最小间隔 5 分钟">
             <Input id="bonus-cron" value={cron} onChange={(event) => setCron(event.target.value)} />
+          </Field>
+        )}
+
+        {presets.length > 0 && (
+          <Field
+            label="套用预设"
+            htmlFor={isSeedPoints ? "seed-points-preset" : "bonus-preset"}
+            hint="只把公式文本填进下面的输入框，不会自动保存；确认无误后再点保存"
+          >
+            <div className="grid gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  id={isSeedPoints ? "seed-points-preset" : "bonus-preset"}
+                  className="h-9 min-w-56 rounded-sm border border-line bg-surface-0 px-2 text-sm text-fg-0 focus:border-accent focus:outline-none"
+                  value={presetKey}
+                  onChange={(event) => setPresetKey(event.target.value)}
+                >
+                  {presets.map((preset) => (
+                    <option key={preset.key} value={preset.key}>
+                      {preset.name}
+                    </option>
+                  ))}
+                </select>
+                <Button
+                  type="button"
+                  variant="default"
+                  disabled={pending !== null || !presetKey}
+                  onClick={() => {
+                    const preset = presets.find((item) => item.key === presetKey);
+                    if (!preset) return;
+                    setFormula(preset.formula);
+                    setPreview(null);
+                    setMessage(`已套用「${preset.name}」，还未保存。`);
+                    setError(null);
+                  }}
+                >
+                  套用
+                </Button>
+              </div>
+              <p className="text-[11.5px] leading-4 text-fg-2">
+                {presets.find((item) => item.key === presetKey)?.description ?? ""}
+              </p>
+            </div>
           </Field>
         )}
 

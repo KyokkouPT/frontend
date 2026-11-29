@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import type { StaffOperationsResponse } from "@kyokkou/contracts";
+import type { FormulaPresetsResponse, StaffOperationsResponse } from "@kyokkou/contracts";
 import { getBootstrap } from "@/lib/bootstrap";
 import { ServerFetchError, serverFetch } from "@/lib/api/server";
 import { PageHeader } from "@/components/page-header";
@@ -24,8 +24,14 @@ export default async function StaffOperationsPage() {
   }
 
   let data: StaffOperationsResponse;
+  let bonusPresets: FormulaPresetsResponse;
+  let seedPresets: FormulaPresetsResponse;
   try {
-    data = await serverFetch<StaffOperationsResponse>("/api/v1/staff/operations");
+    [data, bonusPresets, seedPresets] = await Promise.all([
+      serverFetch<StaffOperationsResponse>("/api/v1/staff/operations"),
+      serverFetch<FormulaPresetsResponse>("/api/v1/staff/bonus/formula/presets?kind=bonus"),
+      serverFetch<FormulaPresetsResponse>("/api/v1/staff/bonus/formula/presets?kind=seed_points"),
+    ]);
   } catch (error) {
     const message =
       error instanceof ServerFetchError
@@ -50,10 +56,12 @@ export default async function StaffOperationsPage() {
         <OperationsEditor initial={data.settings} />
         <BonusFormulaPanel
           initial={data.settings.bonus}
+          presets={bonusPresets.items}
           savePath="/api/v1/staff/operations"
         />
         <BonusFormulaPanel
           initial={data.settings.seed_points}
+          presets={seedPresets.items}
           kind="seed_points"
           savePath="/api/v1/staff/operations"
         />
