@@ -3,8 +3,8 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { RequestActionResponse, RequestItem, RequestsResponse } from "@kyokkou/contracts";
-import { ApiClientError, apiPost } from "@/lib/api/client";
-import { formatNumber, formatRelativeTime } from "@/lib/format";
+import { ApiClientError, apiFetch, apiPost } from "@/lib/api/client";
+import { formatDateTime, formatNumber, formatRelativeTime } from "@/lib/format";
 import { Avatar } from "./ui/avatar";
 import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
@@ -18,9 +18,15 @@ const STATUS_LABEL: Record<string, string> = {
   open: "进行中",
   fulfilled: "已结算",
   cancelled: "已取消",
+  rejected: "未通过",
 };
 
-const STATUS_TONE = { open: "ok", fulfilled: "accent", cancelled: "default" } as const;
+const STATUS_TONE = {
+  open: "ok",
+  fulfilled: "accent",
+  cancelled: "default",
+  rejected: "danger",
+} as const;
 
 export function RequestsBoard({
   initial,
@@ -37,6 +43,8 @@ export function RequestsBoard({
   const [description, setDescription] = useState("");
   const [bounty, setBounty] = useState("500");
   const [deliverer, setDeliverer] = useState<Record<number, string>>({});
+  // 服务端下发的投票策略；前端只用来写清规则。
+  const policy = initial.policy;
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [pending, setPending] = useState<string | null>(null);
@@ -76,6 +84,34 @@ export function RequestsBoard({
         createError instanceof ApiClientError
           ? (createError.fields?.[0]?.message ?? createError.message)
           : "发布失败，请稍后重试",
+      );
+    } finally {
+      setPending(null);
+    }
+  }
+
+  async function vote(item: RequestItem, value: 0 | 1 | -1) {
+    setError(null);
+    setNotice(null);
+    setPending(`vote-${String(item.id)}`);
+    try {
+      const result = await apiFetch<{ ok: true; votes: { up: number; down: number }; my_vote: number }>(
+        `/api/v1/requests/${String(item.id)}/vote`,
+        { method: "POST", body: JSON.stringify({ vote: value }) },
+      );
+      setItems((previous) =>
+        previous.map((entry) =>
+          entry.id === item.id
+            ? { ...entry, votes: result.votes, my_vote: result.my_vote }
+            : entry,
+        ),
+      );
+      router.refresh();
+    } catch (caught) {
+      setError(
+        caught instanceof ApiClientError
+          ? (caught.fields?.[0]?.message ?? caught.message)
+          : "投票失败，请稍后重试",
       );
     } finally {
       setPending(null);
@@ -211,7 +247,45 @@ export function RequestsBoard({
                       <span>交付者：{item.fulfilled_by}</span>
                     </>
                   )}
+                  <i className="not-italic opacity-55">·</i>
+                  <span>
+                    支持 {String(item.votes.up)} / 反对 {String(item.votes.down)}
+                  </span>
+                  {item.status === "open" && item.deadline_at !== null && (
+                    <>
+                      <i className="not-italic opacity-55">·</i>
+                      <span>投票截止 {formatDateTime(item.deadline_at)}</span>
+                    </>
+                  )}
                 </div>
+
+                {item.reject_reason && (
+                  <p className="text-2xs text-danger">未通过原因：{item.reject_reason}</p>
+                )}
+
+                {item.can_vote && (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button
+                      type="button"
+                      variant={item.my_vote === 1 ? "primary" : "default"}
+                      disabled={pending !== null}
+                      onClick={() => void vote(item, item.my_vote === 1 ? 0 : 1)}
+                    >
+                      支持
+                    </Button>
+                    <Button
+                      type="button"
+                      variant={item.my_vote === -1 ? "primary" : "default"}
+                      disabled={pending !== null}
+                      onClick={() => void vote(item, item.my_vote === -1 ? 0 : -1)}
+                    >
+                      反对
+                    </Button>
+                    <span className="text-2xs text-fg-2">
+                      投票期结束时需 ≥ {String(policy.min_votes)} 支持且支持多于反对才保留
+                    </span>
+                  </div>
+                )}
 
                 {item.description && (
                   <Markdown className="text-xs">{item.description}</Markdown>

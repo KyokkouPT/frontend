@@ -92,6 +92,37 @@ export function OperationsEditor({ initial }: { initial: StaffOperationsSettings
               }
             />
           </Field>
+          <Field
+            label="求种投票期（天）"
+            htmlFor="economy-vote-days"
+            hint="0 = 不设投票期，求种一直有效"
+          >
+            <Input
+              id="economy-vote-days"
+              type="number"
+              min={0}
+              max={365}
+              value={String(settings.economy.request_vote_days)}
+              onChange={(event) =>
+                patchEconomy({ request_vote_days: Number(event.target.value) })
+              }
+            />
+          </Field>
+          <Field
+            label="投票期最低支持票"
+            htmlFor="economy-min-votes"
+            hint="到期时支持票不足会驳回并退回托管悬赏"
+          >
+            <Input
+              id="economy-min-votes"
+              type="number"
+              min={0}
+              value={String(settings.economy.request_min_votes)}
+              onChange={(event) =>
+                patchEconomy({ request_min_votes: Number(event.target.value) })
+              }
+            />
+          </Field>
         </div>
       </Panel>
 
