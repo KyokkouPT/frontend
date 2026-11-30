@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Download, LogIn } from "lucide-react";
 import type {
+  ClaimState,
   CommentsResponse,
   FavoriteState,
   SubtitlesResponse,
@@ -20,6 +21,7 @@ import { ZeroBonusToggle } from "@/components/zero-bonus-toggle";
 import { TorrentRow } from "@/components/torrent-row";
 import { Markdown } from "@/components/markdown";
 import { CommentSection } from "@/components/comment-section";
+import { ClaimButton } from "@/components/claim-button";
 import { SubtitleSection } from "@/components/subtitle-section";
 import { Badge } from "@/components/ui/badge";
 import { Panel } from "@/components/ui/panel";
@@ -40,6 +42,7 @@ export default async function TorrentDetailPage({
   // 评论接口要求登录，未登录时不请求，直接显示登录提示。
   let comments: CommentsResponse | null = null;
   let subtitles: SubtitlesResponse | null = null;
+  let claimState: ClaimState | null = null;
   try {
     detail = await serverFetch<TorrentDetail>(`/api/v1/torrents/${encodeURIComponent(id)}`);
     // 收藏状态单独取：未登录也返回总数，用于展示热度。
@@ -51,6 +54,11 @@ export default async function TorrentDetailPage({
         `/api/v1/torrents/${encodeURIComponent(id)}/comments?limit=20`,
       );
     }
+    // 认领状态：未登录时后端也会返回 enabled，用于决定要不要显示按钮。
+    claimState = await serverFetch<ClaimState>(
+      `/api/v1/torrents/${encodeURIComponent(id)}/claim`,
+    );
+
     // 字幕对游客可见（只是不能上传），所以始终请求。
     subtitles = await serverFetch<SubtitlesResponse>(
       `/api/v1/torrents/${encodeURIComponent(id)}/subtitles`,
@@ -203,6 +211,12 @@ export default async function TorrentDetailPage({
               </div>
             )}
           </Panel>
+
+          {claimState?.enabled && me && (
+            <Panel title="认领补种" description="这颗种子目前没人做种；认领后在有效期内做种达标即可">
+              <ClaimButton torrentId={detail.id} initial={claimState} />
+            </Panel>
+          )}
 
           {subtitles && <SubtitleSection torrentId={detail.id} initial={subtitles} />}
 

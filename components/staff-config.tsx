@@ -42,6 +42,7 @@ export function SettingsEditor({ initial }: { initial: StaffSettings }) {
           password_reset: settings.password_reset,
           tracker: settings.tracker,
           uploads: settings.uploads,
+          claims: settings.claims,
         }),
       });
       setSettings(result.settings);
@@ -349,6 +350,95 @@ export function SettingsEditor({ initial }: { initial: StaffSettings }) {
             />
             允许 IPv6
           </label>
+        </div>
+      </Panel>
+
+      <Panel
+        title="种子认领"
+        description="对无人做种的种子发起保种任务；默认关闭，开启后会按策略扣魔力"
+      >
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <label className="flex items-start gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={settings.claims.enabled}
+              onChange={(event) => patch("claims", { enabled: event.target.checked })}
+              className="mt-0.5 size-[15px] accent-accent"
+            />
+            <span>
+              启用认领
+              <span className="block text-2xs text-fg-2">关闭后用户看不到认领入口</span>
+            </span>
+          </label>
+          <Field label="有效期（天）" htmlFor="claims-ttl" hint="到期未达标按未达标扣费">
+            <Input
+              id="claims-ttl"
+              type="number"
+              min={1}
+              max={365}
+              value={String(settings.claims.ttl_days)}
+              onChange={(event) => patch("claims", { ttl_days: Number(event.target.value) })}
+            />
+          </Field>
+          <Field label="达标做种小时数" htmlFor="claims-hours" hint="与上传量满足其一即可">
+            <Input
+              id="claims-hours"
+              type="number"
+              min={1}
+              value={String(settings.claims.standard_seed_hours)}
+              onChange={(event) =>
+                patch("claims", { standard_seed_hours: Number(event.target.value) })
+              }
+            />
+          </Field>
+          <Field label="达标上传倍数" htmlFor="claims-times" hint="× 种子体积">
+            <Input
+              id="claims-times"
+              type="number"
+              min={0}
+              step={0.5}
+              value={String(settings.claims.standard_uploaded_times)}
+              onChange={(event) =>
+                patch("claims", { standard_uploaded_times: Number(event.target.value) })
+              }
+            />
+          </Field>
+          <Field label="每人同时认领上限" htmlFor="claims-user-max">
+            <Input
+              id="claims-user-max"
+              type="number"
+              min={1}
+              value={String(settings.claims.max_per_user)}
+              onChange={(event) => patch("claims", { max_per_user: Number(event.target.value) })}
+            />
+          </Field>
+          <Field label="单种认领人数上限" htmlFor="claims-torrent-max">
+            <Input
+              id="claims-torrent-max"
+              type="number"
+              min={1}
+              value={String(settings.claims.max_per_torrent)}
+              onChange={(event) => patch("claims", { max_per_torrent: Number(event.target.value) })}
+            />
+          </Field>
+          <Field label="放弃扣魔力" htmlFor="claims-giveup" hint="比到期未达标轻，鼓励尽早交还">
+            <Input
+              id="claims-giveup"
+              type="number"
+              min={0}
+              value={String(settings.claims.give_up_deduct)}
+              onChange={(event) => patch("claims", { give_up_deduct: Number(event.target.value) })}
+            />
+          </Field>
+          <Field label="未达标扣魔力" htmlFor="claims-unreached">
+            <Input
+              id="claims-unreached"
+              type="number"
+              min={0}
+              value={String(settings.claims.unreached_deduct)}
+              onChange={(event) => patch("claims", { unreached_deduct: Number(event.target.value) })}
+            />
+          </Field>
         </div>
       </Panel>
 
