@@ -72,6 +72,16 @@ export default async function UserPage({ params }: { params: Promise<{ name: str
         }
       />
 
+      {(profile.upload_speed || profile.download_speed) && (
+        <p className="mb-3 text-xs text-fg-2">
+          自报带宽：
+          <span className="text-fg-1">↑ {profile.upload_speed ?? "未申报"}</span>
+          {" / "}
+          <span className="text-fg-1">↓ {profile.download_speed ?? "未申报"}</span>
+          <span className="ml-1">（用户自行申报，不代表实际限速）</span>
+        </p>
+      )}
+
       <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
         <StatCard label="上传量" value={formatBytes(profile.uploaded)} />
         <StatCard label="实际上传量" value={formatBytes(profile.raw_uploaded)} />
