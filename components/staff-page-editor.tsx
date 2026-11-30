@@ -1,0 +1,346 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import type { StaffPageItem, StaffPagesResponse } from "@kyokkou/contracts";
+import { ApiClientError, apiFetch, apiPost } from "@/lib/api/client";
+import { formatDateTime, formatRelativeTime } from "@/lib/format";
+import { Badge } from "./ui/badge";
+import { Button } from "./ui/button";
+import { EmptyState } from "./ui/empty-state";
+import { Field, Input, Select, Textarea } from "./ui/field";
+import { Notice } from "./notice";
+import { Panel } from "./ui/panel";
+
+type Draft = {
+  id: number | null;
+  slug: string;
+  title: string;
+  body: string;
+  published: boolean;
+  showInNav: boolean;
+  navOrder: string;
+  minClassRank: string;
+};
+
+function blankDraft(): Draft {
+  return {
+    id: null,
+    slug: "",
+    title: "",
+    body: "",
+    published: false,
+    showInNav: false,
+    navOrder: "100",
+    minClassRank: "0",
+  };
+}
+
+function toDraft(item: StaffPageItem): Draft {
+  return {
+    id: item.id,
+    slug: item.slug,
+    title: item.title,
+    body: item.body,
+    published: item.published,
+    showInNav: item.show_in_nav,
+    navOrder: String(item.nav_order),
+    minClassRank: String(item.min_class_rank),
+  };
+}
+
+function errorText(error: unknown, fallback: string): string {
+  return error instanceof ApiClientError
+    ? (error.fields?.[0]?.message ?? error.message)
+    : fallback;
+}
+
+/**
+ * 自定义页面管理。
+ *
+ * 左边列表、右边编辑；新建与编辑共用同一个表单，`id === null` 表示新建。
+ *
+ * 「进导航」只有在已发布时才有意义，所以勾选发布前会把该开关禁用并说明原因 ——
+ * 后端同样会过滤（草稿永远不进导航），前端只是不制造无效操作。
+ */
+export function StaffPageEditor({ initial }: { initial: StaffPagesResponse }) {
+  const router = useRouter();
+  const [items, setItems] = useState<StaffPageItem[]>(initial.items);
+  const [draft, setDraft] = useState<Draft>(blankDraft());
+  const [pending, setPending] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const ranks = initial.ranks;
+
+  function patch(next: Partial<Draft>): void {
+    setDraft((current) => ({ ...current, ...next }));
+  }
+
+  async function reload(): Promise<void> {
+    const data = await apiFetch<StaffPagesResponse>("/api/v1/staff/pages");
+    setItems(data.items);
+  }
+
+  async function save(): Promise<void> {
+    setPending("save");
+    setError(null);
+    setNotice(null);
+    try {
+      const payload = {
+        slug: draft.slug.trim(),
+        title: draft.title.trim(),
+        body: draft.body,
+        published: draft.published,
+        show_in_nav: draft.showInNav,
+        nav_order: Number(draft.navOrder) || 0,
+        min_class_rank: Number(draft.minClassRank) || 0,
+      };
+
+      if (draft.id === null) {
+        await apiPost<{ ok: true; id: number }>("/api/v1/staff/pages", payload);
+        setNotice("已创建");
+      } else {
+        await apiFetch<{ ok: true }>(`/api/v1/staff/pages/${String(draft.id)}`, {
+          method: "PUT",
+          body: JSON.stringify(payload),
+        });
+        setNotice("已保存");
+      }
+
+      await reload();
+      setDraft(blankDraft());
+      router.refresh();
+    } catch (caught) {
+      setError(errorText(caught, "保存失败，请稍后重试"));
+    } finally {
+      setPending(null);
+    }
+  }
+
+  async function remove(item: StaffPageItem): Promise<void> {
+    if (!window.confirm(`删除页面「${item.title}」？此操作不可恢复。`)) return;
+    setPending(`delete-${String(item.id)}`);
+    setError(null);
+    setNotice(null);
+    try {
+      await apiFetch<{ ok: true }>(`/api/v1/staff/pages/${String(item.id)}`, {
+        method: "DELETE",
+        body: JSON.stringify({}),
+      });
+      if (draft.id === item.id) setDraft(blankDraft());
+      await reload();
+      setNotice("已删除");
+      router.refresh();
+    } catch (caught) {
+      setError(errorText(caught, "删除失败，请稍后重试"));
+    } finally {
+      setPending(null);
+    }
+  }
+
+  return (
+    <div className="grid gap-4">
+      {error && <Notice tone="warn">{error}</Notice>}
+      {notice && <Notice tone="info">{notice}</Notice>}
+
+      <div className="grid gap-4 xl:grid-cols-[320px_minmax(0,1fr)]">
+        <Panel
+          title={`页面（${String(items.length)}）`}
+          right={
+            <Button type="button" variant="default" onClick={() => setDraft(blankDraft())}>
+              新建
+            </Button>
+          }
+          flush
+        >
+          {items.length === 0 ? (
+            <div className="p-4">
+              <EmptyState title="还没有页面" description="新建一个，用 Markdown 写内容。" />
+            </div>
+          ) : (
+            <ul className="divide-y divide-line">
+              {items.map((item) => (
+                <li
+                  key={item.id}
+                  className={
+                    draft.id === item.id
+                      ? "grid gap-1 bg-surface-2/70 px-3 py-2.5"
+                      : "grid gap-1 px-3 py-2.5 transition-colors hover:bg-surface-2/50"
+                  }
+                >
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      className="min-w-0 truncate text-left text-sm font-medium hover:text-accent"
+                      onClick={() => setDraft(toDraft(item))}
+                    >
+                      {item.title}
+                    </button>
+                    {item.published ? (
+                      <Badge tone="ok">已发布</Badge>
+                    ) : (
+                      <Badge tone="muted">草稿</Badge>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 text-2xs text-fg-2">
+                    <code className="font-mono">/p/{item.slug}</code>
+                    {item.show_in_nav && item.published && <span>· 导航 # {item.nav_order}</span>}
+                    {item.min_class_rank > 0 && <span>· 需 rank {item.min_class_rank}</span>}
+                    <span className="ml-auto">{formatRelativeTime(item.updated_at)}</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      className="text-2xs text-accent hover:underline"
+                      onClick={() => setDraft(toDraft(item))}
+                    >
+                      编辑
+                    </button>
+                    {item.published && (
+                      <Link href={`/p/${item.slug}`} className="text-2xs text-fg-2 hover:text-accent">
+                        预览
+                      </Link>
+                    )}
+                    <button
+                      type="button"
+                      className="ml-auto text-2xs text-danger/80 hover:text-danger"
+                      disabled={pending !== null}
+                      onClick={() => void remove(item)}
+                    >
+                      删除
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Panel>
+
+        <Panel
+          title={draft.id === null ? "新建页面" : `编辑：${draft.title || "未命名"}`}
+          description="正文是 Markdown；保存后立即对可见用户生效"
+        >
+          <div className="grid gap-3">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field
+                label="标题"
+                htmlFor="page-title"
+                required
+                hint="显示在页头和导航里"
+              >
+                <Input
+                  id="page-title"
+                  value={draft.title}
+                  onChange={(event) => patch({ title: event.target.value })}
+                />
+              </Field>
+              <Field
+                label="slug"
+                htmlFor="page-slug"
+                required
+                hint="地址是 /p/<slug>；2–64 位小写字母/数字/连字符"
+              >
+                <Input
+                  id="page-slug"
+                  value={draft.slug}
+                  placeholder="new-user-guide"
+                  onChange={(event) => patch({ slug: event.target.value })}
+                />
+              </Field>
+            </div>
+
+            <Field
+              label="正文（Markdown）"
+              htmlFor="page-body"
+              required
+              hint="支持表格、代码块、引用；BBCode 也会被兼容渲染"
+            >
+              <Textarea
+                id="page-body"
+                rows={18}
+                className="font-mono text-xs"
+                spellCheck={false}
+                value={draft.body}
+                onChange={(event) => patch({ body: event.target.value })}
+              />
+            </Field>
+
+            <div className="grid gap-3 sm:grid-cols-3">
+              <Field label="排序" htmlFor="page-order" hint="数字小的排前面">
+                <Input
+                  id="page-order"
+                  type="number"
+                  min={0}
+                  max={9999}
+                  value={draft.navOrder}
+                  onChange={(event) => patch({ navOrder: event.target.value })}
+                />
+              </Field>
+              <Field label="可见门槛" htmlFor="page-rank" hint="0 = 所有人（含游客）">
+                <Select
+                  id="page-rank"
+                  value={draft.minClassRank}
+                  onChange={(event) => patch({ minClassRank: event.target.value })}
+                >
+                  <option value="0">所有人（含游客）</option>
+                  {ranks.map((item) => (
+                    <option key={item.slug} value={String(item.rank)}>
+                      rank ≥ {String(item.rank)}（{item.name}）
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+              <Field label="开关" hint="草稿不会进导航，即使勾了「进导航」">
+                <div className="grid gap-1.5">
+                  <label className="flex items-center gap-1.5 text-xs text-fg-1">
+                    <input
+                      type="checkbox"
+                      className="size-3.5 accent-accent"
+                      checked={draft.published}
+                      onChange={(event) => patch({ published: event.target.checked })}
+                    />
+                    已发布
+                  </label>
+                  <label className="flex items-center gap-1.5 text-xs text-fg-1">
+                    <input
+                      type="checkbox"
+                      className="size-3.5 accent-accent"
+                      checked={draft.showInNav}
+                      disabled={!draft.published}
+                      onChange={(event) => patch({ showInNav: event.target.checked })}
+                    />
+                    进站内导航
+                  </label>
+                </div>
+              </Field>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                variant="primary"
+                disabled={pending !== null}
+                onClick={() => void save()}
+              >
+                {pending === "save" ? "保存中…" : draft.id === null ? "创建" : "保存"}
+              </Button>
+              {draft.id !== null && (
+                <Button type="button" variant="ghost" onClick={() => setDraft(blankDraft())}>
+                  取消编辑
+                </Button>
+              )}
+              {draft.id !== null && (
+                <span className="text-2xs text-fg-2">
+                  最近更新：
+                  {formatDateTime(items.find((item) => item.id === draft.id)?.updated_at ?? Date.now())}
+                </span>
+              )}
+            </div>
+          </div>
+        </Panel>
+      </div>
+    </div>
+  );
+}
