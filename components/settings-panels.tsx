@@ -327,6 +327,7 @@ export function PreferencesPanel({ initial }: { initial: PreferencesResponse }) 
     { key: "public_seeding", label: "公开做种数", hint: "在用户主页显示做种数量" },
     { key: "public_published", label: "公开最近发布", hint: "在用户主页显示最近发布的种子" },
     { key: "searchable", label: "允许被搜索", hint: "出现在用户搜索结果中" },
+    { key: "accept_pm", label: "接受私信", hint: "关闭后谁都发不进来（含进行中的会话）；要更强隔离请用屏蔽" },
   ];
 
   return (

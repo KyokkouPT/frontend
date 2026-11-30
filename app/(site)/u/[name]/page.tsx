@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { FriendshipState, UserProfile } from "@kyokkou/contracts";
 import { getBootstrap } from "@/lib/bootstrap";
@@ -54,11 +55,19 @@ export default async function UserPage({ params }: { params: Promise<{ name: str
         description={`${profile.class.name} · rank ${String(profile.class.rank)} · 加入于 ${formatDate(profile.joined_at)}`}
         actions={
           me && me.username !== profile.name ? (
-            <FriendActions
-              username={profile.name}
-              initial={friendship.status}
-              loggedIn
-            />
+            <div className="flex flex-wrap items-center gap-2">
+              <Link
+                href={`/me/pm?to=${encodeURIComponent(profile.name)}`}
+                className="inline-flex h-10 items-center rounded-sm border border-line bg-surface-1 px-3 text-sm font-medium text-fg-0 transition-colors hover:border-line-strong md:h-[34px]"
+              >
+                发私信
+              </Link>
+              <FriendActions
+                username={profile.name}
+                initial={friendship.status}
+                loggedIn
+              />
+            </div>
           ) : undefined
         }
       />

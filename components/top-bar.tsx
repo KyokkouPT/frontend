@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Bell, Upload } from "lucide-react";
+import { Bell, Mail, Upload } from "lucide-react";
 import { ThemeSwitch } from "./theme-switch";
 import { UserMenu } from "./user-menu";
 import { MobileNav } from "./mobile-nav";
@@ -18,6 +18,7 @@ export function TopBar() {
   const me = bootstrap?.me ?? null;
   const navItems = bootstrap?.nav.site.flatMap((group) => group.items) ?? [];
   const unread = bootstrap?.counts.unread ?? 0;
+  const pmUnread = bootstrap?.counts.pm_unread ?? 0;
   const name = site?.name ?? "KyokkouPT";
 
   const topNav = navItems.filter((item) => item.href !== "/").slice(0, 3);
@@ -55,6 +56,20 @@ export function TopBar() {
           >
             <Upload className="size-4" />
             <span className="max-sm:hidden">发布</span>
+          </Link>
+        )}
+        {me && (
+          <Link
+            href="/me/pm"
+            aria-label={pmUnread > 0 ? `私信（${String(pmUnread)} 条未读）` : "私信"}
+            className="relative grid size-10 place-items-center rounded-sm text-fg-1 transition-colors hover:bg-surface-2 hover:text-fg-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent md:size-[34px]"
+          >
+            <Mail className="size-[18px]" />
+            {pmUnread > 0 && (
+              <span className="absolute -top-0.5 -right-0.5 grid min-w-4 place-items-center rounded-pill bg-danger px-1 text-[10px] leading-4 font-semibold text-white">
+                {pmUnread > 99 ? "99+" : String(pmUnread)}
+              </span>
+            )}
           </Link>
         )}
         {unread > 0 && (
