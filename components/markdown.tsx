@@ -35,6 +35,20 @@ const components: Components = {
     </a>
   ),
   hr: () => <hr className="my-3 border-line" />,
+  /**
+   * 图片：限制最大宽度并懒加载，避免超宽图把正文撑出横向滚动。
+   * 站内图片走 `/api/v1/uploads/:id`，外部图床照常工作。
+   */
+  img: ({ src, alt, title }) => (
+    <img
+      src={typeof src === "string" ? src : undefined}
+      alt={alt ?? ""}
+      title={title ?? undefined}
+      loading="lazy"
+      decoding="async"
+      className="my-2 h-auto max-w-full rounded-sm border border-line"
+    />
+  ),
   table: ({ children }) => (
     <div className="my-2 overflow-x-auto">
       <table className="w-full border-collapse text-left text-xs">{children}</table>

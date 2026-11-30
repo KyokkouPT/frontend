@@ -41,6 +41,7 @@ export function SettingsEditor({ initial }: { initial: StaffSettings }) {
           },
           password_reset: settings.password_reset,
           tracker: settings.tracker,
+          uploads: settings.uploads,
         }),
       });
       setSettings(result.settings);
@@ -348,6 +349,48 @@ export function SettingsEditor({ initial }: { initial: StaffSettings }) {
             />
             允许 IPv6
           </label>
+        </div>
+      </Panel>
+
+      <Panel
+        title="上传"
+        description="统一的图片上传开关；关闭后只拦新上传，已上传的图片仍可访问"
+      >
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="flex items-start gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={settings.uploads.images_enabled}
+              onChange={(event) => patch("uploads", { images_enabled: event.target.checked })}
+              className="mt-0.5 size-[15px] accent-accent"
+            />
+            <span>
+              允许上传图片
+              <span className="block text-2xs text-fg-2">
+                关闭后自定义页面等处的「上传图片」入口会消失；已上传的图片照常显示
+              </span>
+            </span>
+          </label>
+          <Field
+            label="单张图片上限（MB）"
+            htmlFor="uploads-max"
+            hint="最大 5 MB（受全局 multipart 限制）；默认 2 MB"
+          >
+            <Input
+              id="uploads-max"
+              type="number"
+              min={0.02}
+              max={5}
+              step={0.5}
+              value={String(settings.uploads.max_image_bytes / 1024 / 1024)}
+              onChange={(event) => {
+                const mb = Number(event.target.value);
+                patch("uploads", {
+                  max_image_bytes: Math.round(Math.max(16 * 1024, Math.min(5 * 1024 * 1024, mb * 1024 * 1024))),
+                });
+              }}
+            />
+          </Field>
         </div>
       </Panel>
 

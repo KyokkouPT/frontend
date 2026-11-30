@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { StaffPageItem, StaffPagesResponse } from "@kyokkou/contracts";
-import { ApiClientError, apiFetch, apiPost } from "@/lib/api/client";
+import { ApiClientError, apiFetch, apiPost, apiUpload } from "@/lib/api/client";
 import { formatDateTime, formatRelativeTime } from "@/lib/format";
+import { useBootstrap } from "./providers/bootstrap-provider";
 import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
 import { EmptyState } from "./ui/empty-state";
@@ -66,6 +67,10 @@ function errorText(error: unknown, fallback: string): string {
  */
 export function StaffPageEditor({ initial }: { initial: StaffPagesResponse }) {
   const router = useRouter();
+  const bootstrap = useBootstrap();
+  const uploads = bootstrap?.uploads ?? null;
+  const bodyRef = useRef<HTMLTextAreaElement>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
   const [items, setItems] = useState<StaffPageItem[]>(initial.items);
   const [draft, setDraft] = useState<Draft>(blankDraft());
   const [pending, setPending] = useState<string | null>(null);
@@ -116,6 +121,51 @@ export function StaffPageEditor({ initial }: { initial: StaffPagesResponse }) {
       setError(errorText(caught, "保存失败，请稍后重试"));
     } finally {
       setPending(null);
+    }
+  }
+
+  /**
+   * 上传图片并把 `![](url)` 插到正文光标处。
+   *
+   * 站点关闭上传时后端返回 403 `uploads_disabled`，这里把提示原样显示，
+   * 不做"看起来成功"的乐观更新。
+   */
+  async function uploadImage(file: File): Promise<void> {
+    setPending("upload");
+    setError(null);
+    setNotice(null);
+    try {
+      const form = new FormData();
+      form.set("file", file);
+      const result = await apiUpload<{ ok: true; url: string; size: number }>(
+        "/api/v1/uploads/image",
+        form,
+      );
+
+      const snippet = `![${file.name.replace(/[\[\]]/g, "")}](${result.url})`;
+      const element = bodyRef.current;
+      if (element) {
+        const start = element.selectionStart;
+        const end = element.selectionEnd;
+        const next = `${draft.body.slice(0, start)}${snippet}${draft.body.slice(end)}`;
+        patch({ body: next });
+        requestAnimationFrame(() => {
+          element.focus();
+          const cursor = start + snippet.length;
+          element.setSelectionRange(cursor, cursor);
+        });
+      } else {
+        patch({ body: `${draft.body}
+${snippet}
+` });
+      }
+
+      setNotice(`已插入图片（${String(Math.round(result.size / 1024))} KB）`);
+    } catch (caught) {
+      setError(errorText(caught, "图片上传失败，请稍后重试"));
+    } finally {
+      setPending(null);
+      if (fileRef.current) fileRef.current.value = "";
     }
   }
 
@@ -259,6 +309,7 @@ export function StaffPageEditor({ initial }: { initial: StaffPagesResponse }) {
             >
               <Textarea
                 id="page-body"
+                ref={bodyRef}
                 rows={18}
                 className="font-mono text-xs"
                 spellCheck={false}
@@ -266,6 +317,37 @@ export function StaffPageEditor({ initial }: { initial: StaffPagesResponse }) {
                 onChange={(event) => patch({ body: event.target.value })}
               />
             </Field>
+
+            {uploads?.images_enabled ? (
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  ref={fileRef}
+                  type="file"
+                  accept="image/png,image/jpeg,image/gif,image/webp"
+                  className="hidden"
+                  onChange={(event) => {
+                    const file = event.target.files?.[0];
+                    if (file) void uploadImage(file);
+                  }}
+                />
+                <Button
+                  type="button"
+                  variant="default"
+                  disabled={pending !== null}
+                  onClick={() => fileRef.current?.click()}
+                >
+                  {pending === "upload" ? "上传中…" : "上传图片"}
+                </Button>
+                <span className="text-2xs text-fg-2">
+                  插入到光标处；PNG / JPEG / GIF / WebP，单张≤{" "}
+                  {((uploads.max_image_bytes ?? 0) / 1024 / 1024).toFixed(2)} MB
+                </span>
+              </div>
+            ) : (
+              <Notice tone="info">
+                站点已关闭图片上传；已上传的图片仍可访问，正文里原有的图片引用不受影响。
+              </Notice>
+            )}
 
             <div className="grid gap-3 sm:grid-cols-3">
               <Field label="排序" htmlFor="page-order" hint="数字小的排前面">
