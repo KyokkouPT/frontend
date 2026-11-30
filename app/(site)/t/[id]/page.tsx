@@ -1,7 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Download, LogIn } from "lucide-react";
-import type { CommentsResponse, FavoriteState, TorrentDetail } from "@kyokkou/contracts";
+import type {
+  CommentsResponse,
+  FavoriteState,
+  SubtitlesResponse,
+  TorrentDetail,
+} from "@kyokkou/contracts";
 import { getBootstrap } from "@/lib/bootstrap";
 import { ServerFetchError, serverFetch } from "@/lib/api/server";
 import { formatBytes, formatDate, formatNumber, formatRelativeTime } from "@/lib/format";
@@ -15,6 +20,7 @@ import { ZeroBonusToggle } from "@/components/zero-bonus-toggle";
 import { TorrentRow } from "@/components/torrent-row";
 import { Markdown } from "@/components/markdown";
 import { CommentSection } from "@/components/comment-section";
+import { SubtitleSection } from "@/components/subtitle-section";
 import { Badge } from "@/components/ui/badge";
 import { Panel } from "@/components/ui/panel";
 
@@ -33,6 +39,7 @@ export default async function TorrentDetailPage({
   let favorite: FavoriteState = { favorited: false, count: 0 };
   // 评论接口要求登录，未登录时不请求，直接显示登录提示。
   let comments: CommentsResponse | null = null;
+  let subtitles: SubtitlesResponse | null = null;
   try {
     detail = await serverFetch<TorrentDetail>(`/api/v1/torrents/${encodeURIComponent(id)}`);
     // 收藏状态单独取：未登录也返回总数，用于展示热度。
@@ -44,6 +51,10 @@ export default async function TorrentDetailPage({
         `/api/v1/torrents/${encodeURIComponent(id)}/comments?limit=20`,
       );
     }
+    // 字幕对游客可见（只是不能上传），所以始终请求。
+    subtitles = await serverFetch<SubtitlesResponse>(
+      `/api/v1/torrents/${encodeURIComponent(id)}/subtitles`,
+    );
   } catch (error) {
     if (error instanceof ServerFetchError && error.status === 404) notFound();
     const message =
@@ -192,6 +203,8 @@ export default async function TorrentDetailPage({
               </div>
             )}
           </Panel>
+
+          {subtitles && <SubtitleSection torrentId={detail.id} initial={subtitles} />}
 
           {comments ? (
             <CommentSection torrentId={detail.id} initial={comments} />

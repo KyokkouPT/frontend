@@ -50,6 +50,7 @@ const PERMISSION_GROUPS: { label: string; items: { key: string; label: string }[
       { key: "request.create", label: "发布求种" },
       { key: "request.fulfill", label: "响应求种" },
       { key: "subtitle.upload", label: "上传字幕" },
+      { key: "subtitle.manage", label: "管理所有字幕" },
       { key: "comment.post", label: "发表评论" },
       { key: "comment.moderate", label: "管理评论" },
     ],
