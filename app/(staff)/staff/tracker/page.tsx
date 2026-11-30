@@ -1,6 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import type {
   AnnounceLogsResponse,
+  ClientRulesResponse,
   ClientStatsResponse,
   TrackerPolicyResponse,
   TrackerUrlsResponse,
@@ -13,6 +14,7 @@ import { Panel } from "@/components/ui/panel";
 import { DataTable, TBody, TD, TH, THead, TR } from "@/components/ui/data-table";
 import { Badge } from "@/components/ui/badge";
 import { TrackerOpsPanel } from "@/components/tracker-ops-panel";
+import { ClientRulesPanel } from "@/components/client-rules-panel";
 import { formatBytes, formatRelativeTime } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
@@ -28,12 +30,14 @@ export default async function StaffTrackerPage() {
   let urls: TrackerUrlsResponse;
   let clients: ClientStatsResponse;
   let logs: AnnounceLogsResponse;
+  let rules: ClientRulesResponse;
   try {
-    [policy, urls, clients, logs] = await Promise.all([
+    [policy, urls, clients, logs, rules] = await Promise.all([
       serverFetch<TrackerPolicyResponse>("/api/v1/staff/tracker-policy"),
       serverFetch<TrackerUrlsResponse>("/api/v1/staff/tracker-urls"),
       serverFetch<ClientStatsResponse>("/api/v1/staff/client-stats"),
       serverFetch<AnnounceLogsResponse>("/api/v1/staff/announce-logs?limit=20"),
+      serverFetch<ClientRulesResponse>("/api/v1/staff/client-rules"),
     ]);
   } catch (error) {
     const message =
@@ -60,6 +64,8 @@ export default async function StaffTrackerPage() {
       />
 
       <div className="grid gap-4">
+        <ClientRulesPanel initial={rules} mode={policy.policy.client_mode} />
+
         <TrackerOpsPanel initialPolicy={policy} initialUrls={urls.items} />
 
         <Panel

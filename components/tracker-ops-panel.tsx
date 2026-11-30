@@ -14,6 +14,12 @@ import { Field, Input, Select } from "./ui/field";
 import { Notice } from "./notice";
 import { Panel } from "./ui/panel";
 
+const CLIENT_MODE_LABEL: Record<TrackerPolicy["client_mode"], string> = {
+  off: "off — 不检查客户端（默认）",
+  blacklist: "blacklist — 命中「拒绝」规则的客户端被挡",
+  whitelist: "whitelist — 只有命中「放行」规则才能连",
+};
+
 const ACTION_LABEL: Record<TrackerPolicy["dead_action"], string> = {
   mark: "只标记（列表显示「死种」，仍可见）",
   delete: "同时软删除（对外隐藏，可恢复）",
@@ -162,6 +168,32 @@ export function TrackerOpsPanel({
       {notice && <Notice tone="info">{notice}</Notice>}
 
       <form onSubmit={save} className="grid gap-4">
+        <Panel
+          title="客户端准入"
+          right={<Badge tone={policy.client_mode === "off" ? "muted" : "warn"}>{policy.client_mode}</Badge>}
+          description="拦截在某些客户端上作弊/超速的实现；默认 off，规则在下方「客户端黑白名单」里维护"
+        >
+          <Field
+            label="模式"
+            htmlFor="tracker-client-mode"
+            hint="off 不影响任何现有客户端；改完记得点本页的保存"
+          >
+            <Select
+              id="tracker-client-mode"
+              value={policy.client_mode}
+              onChange={(event) =>
+                update({ client_mode: event.target.value as TrackerPolicy["client_mode"] })
+              }
+            >
+              {(Object.keys(CLIENT_MODE_LABEL) as TrackerPolicy["client_mode"][]).map((mode) => (
+                <option key={mode} value={mode}>
+                  {CLIENT_MODE_LABEL[mode]}
+                </option>
+              ))}
+            </Select>
+          </Field>
+        </Panel>
+
         <Panel
           title="announce 日志"
           right={<Badge tone={policy.announce_log_enabled ? "warn" : "muted"}>
