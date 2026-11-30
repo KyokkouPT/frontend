@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Download, LogIn } from "lucide-react";
-import type { FavoriteState, TorrentDetail } from "@kyokkou/contracts";
+import type { CommentsResponse, FavoriteState, TorrentDetail } from "@kyokkou/contracts";
 import { getBootstrap } from "@/lib/bootstrap";
 import { ServerFetchError, serverFetch } from "@/lib/api/server";
 import { formatBytes, formatDate, formatNumber, formatRelativeTime } from "@/lib/format";
@@ -14,6 +14,7 @@ import { ZeroBonusBadge } from "@/components/zero-bonus-badge";
 import { ZeroBonusToggle } from "@/components/zero-bonus-toggle";
 import { TorrentRow } from "@/components/torrent-row";
 import { Markdown } from "@/components/markdown";
+import { CommentSection } from "@/components/comment-section";
 import { Badge } from "@/components/ui/badge";
 import { Panel } from "@/components/ui/panel";
 
@@ -30,12 +31,19 @@ export default async function TorrentDetailPage({
 
   let detail: TorrentDetail;
   let favorite: FavoriteState = { favorited: false, count: 0 };
+  // 评论接口要求登录，未登录时不请求，直接显示登录提示。
+  let comments: CommentsResponse | null = null;
   try {
     detail = await serverFetch<TorrentDetail>(`/api/v1/torrents/${encodeURIComponent(id)}`);
     // 收藏状态单独取：未登录也返回总数，用于展示热度。
     favorite = await serverFetch<FavoriteState>(
       `/api/v1/torrents/${encodeURIComponent(id)}/favorite`,
     );
+    if (me) {
+      comments = await serverFetch<CommentsResponse>(
+        `/api/v1/torrents/${encodeURIComponent(id)}/comments?limit=20`,
+      );
+    }
   } catch (error) {
     if (error instanceof ServerFetchError && error.status === 404) notFound();
     const message =
@@ -184,6 +192,19 @@ export default async function TorrentDetailPage({
               </div>
             )}
           </Panel>
+
+          {comments ? (
+            <CommentSection torrentId={detail.id} initial={comments} />
+          ) : (
+            <Panel title="评论">
+              <Notice tone="info">
+                <Link href={`/login?next=${encodeURIComponent(`/t/${id}`)}`} className="text-accent underline decoration-dotted">
+                  登录
+                </Link>{" "}
+                后可以查看和发表评论。
+              </Notice>
+            </Panel>
+          )}
 
           <Panel title="Info hash" description="Tracker 使用原始 20 字节 info 计算">
             <code className="block text-xs leading-relaxed break-all text-fg-1">{detail.info_hash}</code>
