@@ -19,8 +19,9 @@ const nextConfig: NextConfig = {
   async rewrites() {
     return [
       { source: "/api/:path*", destination: `${apiOrigin}/api/:path*` },
-      // announce/scrape 由 app/announce|[scrape]/[[...passkey]]/route.ts 手动反代：
-      // rewrites 会重新编码 info_hash/peer_id 的二进制 query，不能用于 Tracker。
+      // announce/scrape **不能**走 rewrites：它会重新编码 info_hash/peer_id 的二进制 query。
+      // 生产由前端 Nginx 原样转发 $request_uri 到后端（见 deploy/nginx/frontend.conf.template）；
+      // 本地不经 Nginx 时，Tracker 需要直连后端端口（31001）。
       // /rss 与 /rss.xml 都是后端 RSS 端点；前端说明页在 /me/rss，二者不冲突。
       { source: "/rss", destination: `${apiOrigin}/rss` },
       { source: "/rss.xml", destination: `${apiOrigin}/rss.xml` },

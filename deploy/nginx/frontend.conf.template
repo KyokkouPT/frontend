@@ -1,0 +1,95 @@
+# 前端 Nginx：浏览器唯一访问的入口。
+#
+# 路由分工：
+#   /api/            → 后端（注入 X-Kyou-Secret）
+#   /announce /scrape → 后端（**原样透传 $request_uri**，见下）
+#   /rss /rss.xml    → 后端
+#   /t/<id>/download → 后端
+#   其它             → Next.js（页面与静态资源）
+#
+# 为什么 announce/scrape 不能走 Next rewrite：
+# info_hash / peer_id 是 20 字节二进制的百分号编码，rewrite 会重新编码 query，
+# info_hash 一变客户端就永远 torrent not found。所以这两条必须由 Nginx 原样转发。
+
+upstream kyokkou_next {
+  server frontend:31002;
+  keepalive 16;
+}
+
+upstream kyokkou_backend {
+  server backend-nginx:8080;
+  keepalive 16;
+}
+
+# ${KYOU_SHARED_SECRET} 由容器启动时的 envsubst 注入。
+# 本文件除它之外不能出现 ${...}，否则会被一起替换。
+
+# 第一层：浏览器到本机。
+server {
+  listen 80;
+  server_name _;
+
+  # 生产建议在这里做 301 到 HTTPS；证书由外层负载均衡/证书管理处理时保留即可。
+  # return 301 https://$host$request_uri;
+
+  client_max_body_size 8m;
+  server_tokens off;
+
+  # 安全响应头。CSP 由 Next 侧内容决定，这里只放基础项。
+  add_header X-Content-Type-Options "nosniff" always;
+  add_header X-Frame-Options "SAMEORIGIN" always;
+  add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+
+  location /api/ {
+    proxy_pass http://kyokkou_backend;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    # 后端 Nginx 只认这个 header；浏览器永远看不到它。
+    proxy_set_header X-Kyou-Secret "${KYOU_SHARED_SECRET}";
+    proxy_read_timeout 60s;
+  }
+
+  # Tracker：原样透传原始 URI，禁止任何重写。
+  location ~ ^/(announce|scrape)(/|$) {
+    proxy_pass http://kyokkou_backend$request_uri;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    # Tracker 依赖真实 IP 做 peer 登记与限流。
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Kyou-Secret "${KYOU_SHARED_SECRET}";
+    proxy_read_timeout 30s;
+  }
+
+  location ~ ^/(rss|rss\.xml|t/[0-9]+/download)$ {
+    proxy_pass http://kyokkou_backend$request_uri;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Kyou-Secret "${KYOU_SHARED_SECRET}";
+  }
+
+  # Next 静态资源可以长缓存（文件名带 hash）。
+  location /_next/static/ {
+    proxy_pass http://kyokkou_next;
+    proxy_set_header Host $host;
+    add_header Cache-Control "public, max-age=31536000, immutable";
+  }
+
+  location / {
+    proxy_pass http://kyokkou_next;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection "upgrade";
+    proxy_read_timeout 60s;
+  }
+}

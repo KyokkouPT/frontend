@@ -1,0 +1,15 @@
+# 构建镜像时不要把本机依赖与产物带进去：
+# 宿主的 node_modules/.next 与容器里 pnpm 安装的结果不一致，
+# 会让 pnpm 尝试重建目录并在无 TTY 的构建里直接失败。
+node_modules
+.pnpm-store
+.next
+.next-*
+out
+coverage
+*.log
+.env
+.env.*
+!.env.production.example
+.git
+.github
