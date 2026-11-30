@@ -1,11 +1,11 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import type { StaffPageItem, StaffPagesResponse } from "@kyokkou/contracts";
+import type { StaffPageItem, StaffPagesResponse, UploadQuotaResponse } from "@kyokkou/contracts";
 import { ApiClientError, apiFetch, apiPost, apiUpload } from "@/lib/api/client";
-import { formatDateTime, formatRelativeTime } from "@/lib/format";
+import { formatBytes, formatDateTime, formatRelativeTime } from "@/lib/format";
 import { useBootstrap } from "./providers/bootstrap-provider";
 import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
@@ -76,8 +76,28 @@ export function StaffPageEditor({ initial }: { initial: StaffPagesResponse }) {
   const [pending, setPending] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [quota, setQuota] = useState<UploadQuotaResponse | null>(null);
 
   const ranks = initial.ranks;
+
+  /**
+   * 用量单独取一次：bootstrap 每次导航都会请求，把两个聚合查询塞进去不划算。
+   * 上传成功后重新拉，保证"今天还能传几张"是准的。
+   */
+  async function refreshQuota(): Promise<void> {
+    try {
+      setQuota(await apiFetch<UploadQuotaResponse>("/api/v1/uploads/quota"));
+    } catch {
+      // 配额只是辅助信息，取不到不影响上传本身。
+      setQuota(null);
+    }
+  }
+
+  useEffect(() => {
+    if (uploads?.images_enabled) void refreshQuota();
+    // 只在挂载时取一次；上传成功后会手动刷新。
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   function patch(next: Partial<Draft>): void {
     setDraft((current) => ({ ...current, ...next }));
@@ -161,6 +181,7 @@ ${snippet}
       }
 
       setNotice(`已插入图片（${String(Math.round(result.size / 1024))} KB）`);
+      await refreshQuota();
     } catch (caught) {
       setError(errorText(caught, "图片上传失败，请稍后重试"));
     } finally {
@@ -342,6 +363,17 @@ ${snippet}
                   插入到光标处；PNG / JPEG / GIF / WebP，单张≤{" "}
                   {((uploads.max_image_bytes ?? 0) / 1024 / 1024).toFixed(2)} MB
                 </span>
+                {quota && (
+                  <span className="text-2xs text-fg-2">
+                    {quota.daily_limit > 0
+                      ? `今天已传 ${String(quota.used_today)}/${String(quota.daily_limit)} 张`
+                      : "张数不限"}
+                    {" · "}
+                    {quota.total_limit > 0
+                      ? `空间 ${formatBytes(quota.used_bytes)} / ${formatBytes(quota.total_limit)}`
+                      : "空间不限"}
+                  </span>
+                )}
               </div>
             ) : (
               <Notice tone="info">

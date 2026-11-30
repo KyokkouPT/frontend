@@ -372,6 +372,39 @@ export function SettingsEditor({ initial }: { initial: StaffSettings }) {
             </span>
           </label>
           <Field
+            label="每人 24 小时张数上限"
+            htmlFor="uploads-daily"
+            hint="0 = 不限制；滚动 24 小时窗口，不是自然日"
+          >
+            <Input
+              id="uploads-daily"
+              type="number"
+              min={0}
+              max={10000}
+              value={String(settings.uploads.daily_image_count)}
+              onChange={(event) => patch("uploads", { daily_image_count: Number(event.target.value) })}
+            />
+          </Field>
+          <Field
+            label="每人累计空间（MB）"
+            htmlFor="uploads-total"
+            hint="0 = 不限制；超出后该用户不能再传，已有图片不受影响"
+          >
+            <Input
+              id="uploads-total"
+              type="number"
+              min={0}
+              step={10}
+              value={String(Math.round(settings.uploads.total_bytes_per_user / 1024 / 1024))}
+              onChange={(event) => {
+                const mb = Number(event.target.value);
+                patch("uploads", {
+                  total_bytes_per_user: Math.max(0, Math.round(mb * 1024 * 1024)),
+                });
+              }}
+            />
+          </Field>
+          <Field
             label="单张图片上限（MB）"
             htmlFor="uploads-max"
             hint="最大 5 MB（受全局 multipart 限制）；默认 2 MB"
