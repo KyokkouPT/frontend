@@ -46,8 +46,8 @@ export function RouteProgress() {
       data-state={state}
       className={
         state === "active"
-          ? "kp-progress-bar kp-progress-bar-fixed pointer-events-none z-[300] opacity-100 transition-opacity duration-150"
-          : "kp-progress-bar kp-progress-bar-fixed pointer-events-none z-[300] opacity-0 transition-opacity duration-300"
+          ? "kp-progress-bar kp-progress-bar-fixed pointer-events-none opacity-100 transition-opacity duration-150"
+          : "kp-progress-bar kp-progress-bar-fixed pointer-events-none opacity-0 transition-opacity duration-200"
       }
     />
   );

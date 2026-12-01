@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { Gift, Lock, Sparkles, X } from "lucide-react";
 import type { ExchangeItem, ExchangeDirection } from "@kyokkou/contracts";
@@ -10,6 +10,7 @@ import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
 import { Field, Input, Textarea } from "./ui/field";
 import { Notice } from "./notice";
+import { useDialogFocusLoop } from "@/lib/use-dialog-focus-loop";
 
 const TYPE_LABEL: Record<string, string> = {
   upload_add: "上传量",
@@ -84,15 +85,6 @@ export function BonusShop({
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!selected) return;
-    function onKey(event: KeyboardEvent): void {
-      if (event.key === "Escape" && !pending) setSelected(null);
-    }
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [selected, pending]);
 
   function open(item: ExchangeItem): void {
     setSelected(item);
@@ -245,23 +237,11 @@ export function BonusShop({
       )}
 
       {selected && (
-        <div
-          className="fixed inset-0 z-[200] grid place-items-center bg-black/45 p-4"
-          role="presentation"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget && !pending) setSelected(null);
-          }}
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label={selected.name}
-            className="w-full max-w-md rounded-md border border-line bg-surface-1 p-4 shadow-xl"
-          >
+        <ExchangeDialog selected={selected} pending={pending} onClose={() => setSelected(null)}>
             <div className="flex items-start gap-2">
               <div>
-                <h3 className="text-sm font-semibold">{selected.name}</h3>
-                <p className="mt-0.5 text-xs text-fg-2">
+                <h3 className="text-balance text-md font-semibold">{selected.name}</h3>
+                <p className="mt-0.5 text-pretty text-xs text-fg-2">
                   {selected.direction === "buy"
                     ? `支付 ${formatBonus(selected.price)} 魔力值`
                     : `获得 ${formatBonus(selected.price)} 魔力值`}
@@ -348,9 +328,69 @@ export function BonusShop({
                 {pending ? "处理中…" : "确认"}
               </Button>
             </div>
-          </div>
-        </div>
+        </ExchangeDialog>
       )}
     </div>
+  );
+}
+
+/**
+ * 兑换确认框。
+ *
+ * 用原生 <dialog>.showModal()：焦点陷阱、Esc、关闭回焦、背景 inert 全部由浏览器负责。
+ * 之前这里是手写的 fixed 浮层 —— 没有焦点陷阱（Tab 会跑到背景的商品列表里）、
+ * 没有滚动锁、关闭后不回焦，属于 baseline 明确禁止的「手搓键盘/焦点行为」。
+ *
+ * 用 role=dialog（不是 alertdialog）：兑换会消耗魔力值，但可以再用魔力值换回来，
+ * 不属于不可逆的破坏性操作。
+ */
+function ExchangeDialog({
+  selected,
+  pending,
+  onClose,
+  children,
+}: {
+  selected: ExchangeItem;
+  pending: boolean;
+  onClose: () => void;
+  children: ReactNode;
+}) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  useDialogFocusLoop(dialogRef);
+  const id = useId();
+  const titleId = `${id}-title`;
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    if (!dialog.open) dialog.showModal();
+  }, [selected]);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    const onClosed = () => onClose();
+    dialog.addEventListener("close", onClosed);
+    return () => dialog.removeEventListener("close", onClosed);
+  }, [onClose]);
+
+  return (
+    <dialog
+      ref={dialogRef}
+      className="kp-dialog"
+      role="dialog"
+      aria-labelledby={titleId}
+      onClick={(event) => {
+        if (event.target === dialogRef.current && !pending) onClose();
+      }}
+      onCancel={(event) => {
+        if (pending) event.preventDefault();
+      }}
+    >
+      <span id={titleId} className="sr-only">
+        {selected.name ?? "兑换确认"}
+      </span>
+      <div className="p-4">{children}</div>
+    </dialog>
   );
 }

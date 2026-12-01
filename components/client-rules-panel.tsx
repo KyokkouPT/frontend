@@ -10,6 +10,7 @@ import { EmptyState } from "./ui/empty-state";
 import { Field, Input, Select } from "./ui/field";
 import { Notice } from "./notice";
 import { Panel } from "./ui/panel";
+import { ConfirmDialog } from "./ui/confirm-dialog";
 
 const MODE_HINT: Record<ClientRulesResponse["mode"], string> = {
   off: "不检查任何客户端；下面的规则不会生效。",
@@ -50,6 +51,8 @@ export function ClientRulesPanel({
   const [pending, setPending] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  /** 待删除的规则：有值即打开确认框 */
+  const [pendingDelete, setPendingDelete] = useState<ClientRule | null>(null);
 
   async function reload(): Promise<void> {
     setData(await apiFetch<ClientRulesResponse>("/api/v1/staff/client-rules"));
@@ -99,7 +102,6 @@ export function ClientRulesPanel({
   }
 
   async function remove(rule: ClientRule): Promise<void> {
-    if (!window.confirm(`删除规则「${rule.name}」？`)) return;
     setPending(`delete-${String(rule.id)}`);
     setError(null);
     try {
@@ -109,6 +111,7 @@ export function ClientRulesPanel({
       });
       await reload();
       setNotice("已删除规则");
+      setPendingDelete(null);
       router.refresh();
     } catch (caught) {
       setError(errorText(caught, "删除失败"));
@@ -223,7 +226,7 @@ export function ClientRulesPanel({
                     type="button"
                     className="text-2xs text-danger/80 hover:text-danger"
                     disabled={pending !== null}
-                    onClick={() => void remove(rule)}
+                    onClick={() => setPendingDelete(rule)}
                   >
                     删除
                   </button>
@@ -233,6 +236,20 @@ export function ClientRulesPanel({
           </ul>
         )}
       </div>
+
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        onOpenChange={(next) => {
+          if (!next) setPendingDelete(null);
+        }}
+        title={pendingDelete ? `删除规则「${pendingDelete.name}」？` : "删除规则"}
+        description="删除后该规则立即失效，Tracker 会在下一个 announce 上按剩余规则判定。"
+        confirmLabel="删除规则"
+        pending={pending !== null}
+        onConfirm={() => {
+          if (pendingDelete) void remove(pendingDelete);
+        }}
+      />
     </Panel>
   );
 }

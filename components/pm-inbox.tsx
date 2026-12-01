@@ -12,6 +12,7 @@ import { EmptyState } from "./ui/empty-state";
 import { Field, Input, Textarea } from "./ui/field";
 import { Notice } from "./notice";
 import { Panel } from "./ui/panel";
+import { ConfirmDialog } from "./ui/confirm-dialog";
 
 function errorText(error: unknown, fallback: string): string {
   return error instanceof ApiClientError
@@ -31,6 +32,8 @@ export function PmInbox({ initial, presetTo }: { initial: PmThreadsResponse; pre
   const [to, setTo] = useState(presetTo);
   const [body, setBody] = useState("");
   const [pending, setPending] = useState<string | null>(null);
+  /** 待隐藏的会话：这是「只在你这边隐藏」的可逆操作，所以 tone=warn */
+  const [pendingHide, setPendingHide] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -64,7 +67,6 @@ export function PmInbox({ initial, presetTo }: { initial: PmThreadsResponse; pre
   }
 
   async function hide(id: number): Promise<void> {
-    if (!window.confirm("删除后只在你这边隐藏，对方仍能看到这条会话。确定？")) return;
     setPending(`hide-${String(id)}`);
     setError(null);
     try {
@@ -74,6 +76,7 @@ export function PmInbox({ initial, presetTo }: { initial: PmThreadsResponse; pre
       });
       await reload();
       setNotice("已从你的列表移除");
+      setPendingHide(null);
       router.refresh();
     } catch (caught) {
       setError(errorText(caught, "删除失败，请稍后重试"));
@@ -145,7 +148,7 @@ export function PmInbox({ initial, presetTo }: { initial: PmThreadsResponse; pre
                   type="button"
                   variant="ghost"
                   disabled={pending !== null}
-                  onClick={() => void hide(thread.id)}
+                  onClick={() => setPendingHide(thread.id)}
                 >
                   删除
                 </Button>
@@ -154,6 +157,21 @@ export function PmInbox({ initial, presetTo }: { initial: PmThreadsResponse; pre
           </ul>
         )}
       </Panel>
+
+      <ConfirmDialog
+        open={pendingHide !== null}
+        onOpenChange={(next) => {
+          if (!next) setPendingHide(null);
+        }}
+        title="从你的列表里移除这条会话？"
+        description="只在你这边隐藏，对方仍然能看到完整对话。之后对方再发消息，会话会重新出现。"
+        confirmLabel="移除会话"
+        tone="warn"
+        pending={pending !== null}
+        onConfirm={() => {
+          if (pendingHide !== null) void hide(pendingHide);
+        }}
+      />
     </div>
   );
 }

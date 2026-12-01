@@ -9,6 +9,7 @@ import { formatBytes, formatDateTime, formatDuration } from "@/lib/format";
 import { Badge, type BadgeTone } from "./ui/badge";
 import { Button } from "./ui/button";
 import { EmptyState } from "./ui/empty-state";
+import { ConfirmDialog } from "./ui/confirm-dialog";
 import { DataTable, TBody, TD, TH, THead, TR } from "./ui/data-table";
 import { Notice } from "./notice";
 import { Panel } from "./ui/panel";
@@ -31,6 +32,8 @@ export function ClaimsList({ initial }: { initial: ClaimsResponse }) {
   const router = useRouter();
   const [data, setData] = useState<ClaimsResponse>(initial);
   const [pending, setPending] = useState<string | null>(null);
+  /** 待放弃的认领：放弃可能扣魔力值，属于不可逆操作 */
+  const [pendingGiveUp, setPendingGiveUp] = useState<ClaimItem | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -39,16 +42,6 @@ export function ClaimsList({ initial }: { initial: ClaimsResponse }) {
   }
 
   async function giveUp(item: ClaimItem): Promise<void> {
-    const fee = data.policy.give_up_deduct;
-    if (
-      !window.confirm(
-        fee > 0
-          ? `放弃会扣 ${String(fee)} 魔力值（已达标则不扣）。确定放弃？`
-          : "确定放弃这次认领？",
-      )
-    ) {
-      return;
-    }
     setPending(`giveup-${String(item.id)}`);
     setError(null);
     setNotice(null);
@@ -140,7 +133,7 @@ export function ClaimsList({ initial }: { initial: ClaimsResponse }) {
                           type="button"
                           variant="ghost"
                           disabled={pending !== null}
-                          onClick={() => void giveUp(item)}
+                          onClick={() => setPendingGiveUp(item)}
                         >
                           放弃
                         </Button>
@@ -155,6 +148,24 @@ export function ClaimsList({ initial }: { initial: ClaimsResponse }) {
           </DataTable>
         )}
       </Panel>
+
+      <ConfirmDialog
+        open={pendingGiveUp !== null}
+        onOpenChange={(next) => {
+          if (!next) setPendingGiveUp(null);
+        }}
+        title="放弃这次认领？"
+        description={
+          data.policy.give_up_deduct > 0
+            ? `放弃会扣除 ${String(data.policy.give_up_deduct)} 魔力值（已达标则不扣）。认领名额释放后，其他用户可能立即占用。`
+            : "放弃后认领名额立即释放，其他用户可能占用。"
+        }
+        confirmLabel="放弃认领"
+        pending={pending !== null}
+        onConfirm={() => {
+          if (pendingGiveUp) void giveUp(pendingGiveUp);
+        }}
+      />
     </div>
   );
 }

@@ -13,6 +13,7 @@ import { EmptyState } from "./ui/empty-state";
 import { Field, Input, Select, Textarea } from "./ui/field";
 import { Notice } from "./notice";
 import { Panel } from "./ui/panel";
+import { ConfirmDialog } from "./ui/confirm-dialog";
 
 type Draft = {
   id: number | null;
@@ -74,6 +75,8 @@ export function StaffPageEditor({ initial }: { initial: StaffPagesResponse }) {
   const [items, setItems] = useState<StaffPageItem[]>(initial.items);
   const [draft, setDraft] = useState<Draft>(blankDraft());
   const [pending, setPending] = useState<string | null>(null);
+  /** 待删除的页面：删除不可恢复 */
+  const [pendingDelete, setPendingDelete] = useState<StaffPageItem | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [quota, setQuota] = useState<UploadQuotaResponse | null>(null);
@@ -191,7 +194,6 @@ ${snippet}
   }
 
   async function remove(item: StaffPageItem): Promise<void> {
-    if (!window.confirm(`删除页面「${item.title}」？此操作不可恢复。`)) return;
     setPending(`delete-${String(item.id)}`);
     setError(null);
     setNotice(null);
@@ -203,6 +205,7 @@ ${snippet}
       if (draft.id === item.id) setDraft(blankDraft());
       await reload();
       setNotice("已删除");
+      setPendingDelete(null);
       router.refresh();
     } catch (caught) {
       setError(errorText(caught, "删除失败，请稍后重试"));
@@ -278,7 +281,7 @@ ${snippet}
                       type="button"
                       className="ml-auto text-2xs text-danger/80 hover:text-danger"
                       disabled={pending !== null}
-                      onClick={() => void remove(item)}
+                      onClick={() => setPendingDelete(item)}
                     >
                       删除
                     </button>
@@ -455,6 +458,20 @@ ${snippet}
           </div>
         </Panel>
       </div>
+
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        onOpenChange={(next) => {
+          if (!next) setPendingDelete(null);
+        }}
+        title={pendingDelete ? `删除页面「${pendingDelete.title}」？` : "删除页面"}
+        description="页面内容会被永久删除，且不能恢复。已有链接会返回 404。"
+        confirmLabel="删除页面"
+        pending={pending !== null}
+        onConfirm={() => {
+          if (pendingDelete) void remove(pendingDelete);
+        }}
+      />
     </div>
   );
 }

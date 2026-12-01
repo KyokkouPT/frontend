@@ -7,6 +7,7 @@ import { ApiClientError, apiFetch } from "@/lib/api/client";
 import { Button } from "./ui/button";
 import { Field, Input } from "./ui/field";
 import { Panel } from "./ui/panel";
+import { ConfirmDialog } from "./ui/confirm-dialog";
 import { Notice } from "./notice";
 
 const REASONS: Record<string, string> = { status_exempt: "非正常状态，跳过", staff_exempt: "管理账号豁免", rank_exempt: "等级豁免", class_unknown: "等级资料缺失，保护性跳过",
@@ -52,8 +53,10 @@ export function AccountLifecyclePreview({ initial, initialState }: { initial: In
     } catch (caught) { failure(caught); }
     finally { setBusy(false); }
   }
+  /** 启用不活跃停用会批量影响账号，走确认框 */
+  const [confirmEnable, setConfirmEnable] = useState(false);
+
   async function save() {
-    if (draft.enabled && !window.confirm("保存后将按此策略自动发送站内通知，并在完整通知期结束后停用仍不活跃的账号。确认启用？")) return;
     setBusy(true); setError(null); setMessage(null);
     try {
       const response = await apiFetch<InactivityPolicy>("/api/v1/staff/account-inactivity", { method: "PUT", body: JSON.stringify(draft) });
@@ -79,7 +82,7 @@ export function AccountLifecyclePreview({ initial, initialState }: { initial: In
       </form>
       <p className="my-3 text-xs text-fg-2">阈值 0 关闭对应档位，启用档位必须大于通知提前天数。停放档优先，其次按实际 Tracker 流量区分档位。管理账号始终豁免。已超期账号也获得完整通知期。</p>
       <label className="my-3 flex items-center gap-2 text-sm"><input id="inactivity-enabled" type="checkbox" checked={draft.enabled} disabled={busy} onChange={(event) => { setDraft({ ...draft, enabled: event.target.checked }); setMessage(null); }} />启用不活跃通知与自动停用</label>
-      <div className="flex flex-wrap gap-3"><Button variant="primary" disabled={busy || !dirty || needsPreview} onClick={() => void save()}>保存不活跃策略</Button><Button disabled={busy} onClick={() => void refresh()}>刷新执行状态</Button></div>
+      <div className="flex flex-wrap gap-3"><Button variant="primary" disabled={busy || !dirty || needsPreview} onClick={() => (draft.enabled && !saved.enabled ? setConfirmEnable(true) : void save())}>保存不活跃策略</Button><Button disabled={busy} onClick={() => void refresh()}>刷新执行状态</Button></div>
       {needsPreview && <p className="mt-2 text-sm text-fg-1">请先预览当前草稿，再保存启用。</p>}
       <p className="mt-3 text-xs text-fg-2">恢复活跃、改变停放状态或修改策略会使旧通知失效。关闭策略会取消待停用；已停用账号须由站务恢复。此处不会销毁账号。</p>
       {result && <div className="mt-5"><h3 className="mb-2 text-sm font-semibold">草稿试算 · 已加载 {result.items.length} 个账号（尚未保存）</h3>
@@ -95,6 +98,19 @@ export function AccountLifecyclePreview({ initial, initialState }: { initial: In
       </table></div>}
       {state.next_cursor !== null && <Button className="mt-3" disabled={busy} onClick={() => void refresh(state.next_cursor!)}>加载更多执行记录</Button>}
     </Panel>
+
+    <ConfirmDialog
+      open={confirmEnable}
+      onOpenChange={setConfirmEnable}
+      title="启用不活跃自动停用？"
+      description="保存后会按策略自动发送站内与邮件通知，并在完整通知期结束后停用仍不活跃的账号。停用会立即撤销该账号的 session，并禁止 Tracker announce。"
+      confirmLabel="启用并保存"
+      pending={busy}
+      onConfirm={() => {
+        setConfirmEnable(false);
+        void save();
+      }}
+    />
   </>;
 }
 function CandidateTable({ items }: { items: AccountLifecyclePreviewResponse["items"] }) {

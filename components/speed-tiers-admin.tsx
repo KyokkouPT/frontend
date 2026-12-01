@@ -10,6 +10,7 @@ import { EmptyState } from "./ui/empty-state";
 import { Field, Input, Select } from "./ui/field";
 import { Notice } from "./notice";
 import { Panel } from "./ui/panel";
+import { ConfirmDialog } from "./ui/confirm-dialog";
 
 function errorText(error: unknown, fallback: string): string {
   return error instanceof ApiClientError
@@ -30,6 +31,8 @@ export function SpeedTiersAdmin({ initial }: { initial: SpeedTiersResponse }) {
   const [name, setName] = useState("");
   const [sortOrder, setSortOrder] = useState("100");
   const [pending, setPending] = useState<string | null>(null);
+  /** 待删除的档位：删除会连带把已申报用户的申报状态清掉 */
+  const [pendingDelete, setPendingDelete] = useState<SpeedTier | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -78,7 +81,6 @@ export function SpeedTiersAdmin({ initial }: { initial: SpeedTiersResponse }) {
   }
 
   async function remove(tier: SpeedTier): Promise<void> {
-    if (!window.confirm(`删除档位「${tier.name}」？已申报该档位的用户会被置为未申报。`)) return;
     setPending(`delete-${String(tier.id)}`);
     setError(null);
     try {
@@ -88,6 +90,7 @@ export function SpeedTiersAdmin({ initial }: { initial: SpeedTiersResponse }) {
       });
       await reload();
       setNotice("已删除");
+      setPendingDelete(null);
       router.refresh();
     } catch (caught) {
       setError(errorText(caught, "删除失败"));
@@ -180,7 +183,7 @@ export function SpeedTiersAdmin({ initial }: { initial: SpeedTiersResponse }) {
                       type="button"
                       className="text-2xs text-danger/80 hover:text-danger"
                       disabled={pending !== null}
-                      onClick={() => void remove(tier)}
+                      onClick={() => setPendingDelete(tier)}
                     >
                       删除
                     </button>
@@ -191,6 +194,20 @@ export function SpeedTiersAdmin({ initial }: { initial: SpeedTiersResponse }) {
           )}
         </Panel>
       ))}
+
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        onOpenChange={(next) => {
+          if (!next) setPendingDelete(null);
+        }}
+        title={pendingDelete ? `删除档位「${pendingDelete.name}」？` : "删除档位"}
+        description="已申报该档位的用户会被置为「未申报」，需要重新申报。已产生的流量记录不受影响。"
+        confirmLabel="删除档位"
+        pending={pending !== null}
+        onConfirm={() => {
+          if (pendingDelete) void remove(pendingDelete);
+        }}
+      />
     </div>
   );
 }

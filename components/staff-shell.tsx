@@ -1,13 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { Menu, ShieldCheck, X } from "lucide-react";
 import type { NavGroup } from "@kyokkou/contracts";
 import { isNavItemActive } from "@/lib/nav";
 import { navIcon } from "@/lib/nav-icons";
 import { cn } from "@/lib/cn";
+import { useDialogFocusLoop } from "@/lib/use-dialog-focus-loop";
 import { BrandMark } from "./brand-mark";
 import { ThemeSwitch } from "./theme-switch";
 import { UserMenu } from "./user-menu";
@@ -95,19 +96,10 @@ export function StaffShell({ children }: { children: ReactNode }) {
     setOpen(false);
   }, [pathname]);
 
-  useEffect(() => {
-    if (!open) return;
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") setOpen(false);
-    }
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, [open]);
-
   return (
     <div className="flex h-dvh flex-col overflow-hidden">
       <RouteProgress />
-      <header className="sticky top-0 z-[100] flex h-14 shrink-0 items-center gap-3 border-b border-line bg-surface-0/86 px-3 backdrop-blur-md backdrop-saturate-150 md:px-4">
+      <header className="sticky top-0 z-(--z-sticky) flex h-14 shrink-0 items-center gap-3 border-b border-line bg-surface-0/86 px-3 backdrop-blur-md backdrop-saturate-150 md:px-4">
         <button
           type="button"
           aria-label="打开站务导航"
@@ -138,35 +130,9 @@ export function StaffShell({ children }: { children: ReactNode }) {
         </div>
       </header>
 
-      {open && (
-        <>
-          <button
-            type="button"
-            aria-label="关闭站务导航"
-            className="fixed inset-0 z-[105] bg-black/45 md:hidden"
-            onClick={() => setOpen(false)}
-          />
-          <aside className="fixed inset-y-14 left-0 z-[110] w-[286px] max-w-[86vw] overflow-y-auto border-r border-line bg-surface-0 p-4 shadow-xl md:hidden">
-            <div className="mb-4 flex items-center justify-between">
-              <p className="text-sm font-semibold text-fg-0">站务导航</p>
-              <button
-                type="button"
-                aria-label="关闭站务导航"
-                onClick={() => setOpen(false)}
-                className="grid size-8 place-items-center rounded-sm text-fg-2 hover:bg-surface-2 hover:text-fg-0"
-              >
-                <X className="size-4" />
-              </button>
-            </div>
-            <StaffNavGroups
-              groups={groups}
-              pathname={pathname}
-              compact
-              onNavigate={() => setOpen(false)}
-            />
-          </aside>
-        </>
-      )}
+      <StaffDrawer open={open} onClose={() => setOpen(false)} title="站务导航">
+        <StaffNavGroups groups={groups} pathname={pathname} compact onNavigate={() => setOpen(false)} />
+      </StaffDrawer>
 
       <div className="grid min-h-0 flex-1 grid-cols-1 md:grid-cols-[232px_minmax(0,1fr)]">
         <aside className="hidden h-full min-h-0 overflow-y-auto overscroll-contain border-r border-line px-3 py-4 md:block">
@@ -179,5 +145,71 @@ export function StaffShell({ children }: { children: ReactNode }) {
         </main>
       </div>
     </div>
+  );
+}
+
+/**
+ * 站务移动端导航抽屉。
+ *
+ * 用原生 <dialog>.showModal()：焦点陷阱 / Esc / 回焦 / 背景 inert 由浏览器负责。
+ * 之前是手写 fixed 遮罩 + aside —— 键盘能 Tab 到背景内容，且叠了三层任意 z-index。
+ */
+function StaffDrawer({
+  open,
+  onClose,
+  title,
+  children,
+}: {
+  open: boolean;
+  onClose: () => void;
+  title: string;
+  children: ReactNode;
+}) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  useDialogFocusLoop(dialogRef);
+  const id = useId();
+  const titleId = `${id}-title`;
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    if (open && !dialog.open) dialog.showModal();
+    if (!open && dialog.open) dialog.close();
+  }, [open]);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    const onNativeClose = () => onClose();
+    dialog.addEventListener("close", onNativeClose);
+    return () => dialog.removeEventListener("close", onNativeClose);
+  }, [onClose]);
+
+  return (
+    <dialog
+      ref={dialogRef}
+      className="kp-dialog kp-dialog-drawer md:hidden"
+      aria-labelledby={titleId}
+      onClick={(event) => {
+        if (event.target === dialogRef.current) onClose();
+      }}
+    >
+      <div className="flex h-dvh w-72 max-w-[86vw] flex-col overflow-y-auto bg-surface-0 p-4">
+        <div className="mb-4 flex items-center justify-between">
+          <p id={titleId} className="text-md font-semibold text-fg-0">
+            {title}
+          </p>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="关闭站务导航"
+            className="grid size-8 place-items-center rounded-sm text-fg-2 transition-colors duration-150 ease-out hover:bg-surface-2 hover:text-fg-0"
+          >
+            <X aria-hidden className="size-4" />
+          </button>
+        </div>
+        {children}
+      </div>
+    </dialog>
   );
 }

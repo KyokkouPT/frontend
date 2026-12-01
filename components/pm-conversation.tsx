@@ -8,6 +8,7 @@ import { ApiClientError, apiFetch } from "@/lib/api/client";
 import { formatDateTime } from "@/lib/format";
 import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
+import { ConfirmDialog } from "./ui/confirm-dialog";
 import { Textarea } from "./ui/field";
 import { Notice } from "./notice";
 
@@ -28,6 +29,7 @@ export function PmConversation({ initial }: { initial: PmConversationResponse })
   const [data, setData] = useState<PmConversationResponse>(initial);
   const [body, setBody] = useState("");
   const [pending, setPending] = useState<string | null>(null);
+  const [confirmHide, setConfirmHide] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -89,7 +91,6 @@ export function PmConversation({ initial }: { initial: PmConversationResponse })
   }
 
   async function hide(): Promise<void> {
-    if (!window.confirm("删除后只在你这边隐藏，对方仍能看到这条会话。确定？")) return;
     setPending("hide");
     try {
       await apiFetch<{ ok: true }>(`/api/v1/me/pm/${String(data.thread.id)}`, {
@@ -118,7 +119,7 @@ export function PmConversation({ initial }: { initial: PmConversationResponse })
         <Link href="/me/pm" className="text-xs text-fg-2 hover:text-accent">
           ← 返回列表
         </Link>
-        <Button type="button" variant="ghost" className="ml-auto" disabled={pending !== null} onClick={() => void hide()}>
+        <Button type="button" variant="ghost" className="ml-auto" disabled={pending !== null} onClick={() => setConfirmHide(true)}>
           删除会话
         </Button>
       </div>
@@ -180,6 +181,17 @@ export function PmConversation({ initial }: { initial: PmConversationResponse })
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        open={confirmHide}
+        onOpenChange={setConfirmHide}
+        title="从你的列表里移除这条会话？"
+        description="只在你这边隐藏，对方仍然能看到完整对话。之后对方再发消息，会话会重新出现在你的列表里。"
+        confirmLabel="移除会话"
+        tone="warn"
+        pending={pending === "hide"}
+        onConfirm={() => void hide()}
+      />
     </div>
   );
 }

@@ -316,52 +316,6 @@
   }
 }
 
-/* ============================ 移动端抽屉动画 ============================
-   入场用 @starting-style：元素第一次插入 DOM 时从「屏幕外/透明」过渡到目标态，
-   全程不依赖 requestAnimationFrame —— 后台标签页里 rAF 会被降频甚至不触发，
-   那样抽屉会卡在关闭位置打不开（踩过一次）。
-
-   时长 200ms、ease-out：交互反馈上限（baseline: NEVER exceed 200ms）。
-   只动 transform 与 opacity，不动 left/width。 */
-.kp-drawer-panel {
-  transform: translateX(-100%);
-  transition: transform 200ms ease-out;
-}
-
-.kp-drawer-panel[data-shown="true"] {
-  transform: translateX(0);
-}
-
-.kp-drawer-mask {
-  opacity: 1;
-  transition: opacity 200ms ease-out;
-}
-
-.kp-drawer-mask[data-shown="false"] {
-  opacity: 0;
-}
-
-/* 注意选择器特异性：@starting-style 里的声明与普通声明一起参与层叠，
-   所以这里必须写成和展开态**同等特异性**的选择器（[data-shown="true"]），
-   靠源码顺序在后取胜；写成 .kp-drawer-panel 会被 .kp-drawer-panel[data-shown="true"] 盖掉，
-   结果就是面板直接跳到终点、只有遮罩在淡入。 */
-@starting-style {
-  .kp-drawer-panel[data-shown="true"] {
-    transform: translateX(-100%);
-  }
-
-  .kp-drawer-mask[data-shown="true"] {
-    opacity: 0;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .kp-drawer-panel,
-  .kp-drawer-mask {
-    transition: none;
-  }
-}
-
 /* ============================ 加载骨架 ============================
    壳内导航（站务 ⇄ 站点）时，Next 会用最近的 loading.tsx 替换内容区。
 

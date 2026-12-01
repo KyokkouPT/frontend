@@ -7,6 +7,7 @@ import { ApiClientError, apiFetch, apiPost } from "@/lib/api/client";
 import { Markdown } from "./markdown";
 import { Notice } from "./notice";
 import { Panel } from "./ui/panel";
+import { ConfirmDialog } from "./ui/confirm-dialog";
 import { Button } from "./ui/button";
 import { Field, Textarea } from "./ui/field";
 
@@ -18,8 +19,9 @@ export function StaffDownloadRules({ initial }: { initial: StaffDownloadRulesRes
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  /** 发布要求全部账号重新确认，是影响全站的不可逆动作，走确认框 */
+  const [confirmPublish, setConfirmPublish] = useState(false);
   async function run(publish: boolean) {
-    if (publish && !window.confirm("发布将启用下载确认，并要求所有账号重新确认；未确认的 RSS 和签名下载也会拒绝。确定发布？")) return;
     setPending(true); setError(null); setMessage(null);
     try {
       if (publish) await apiPost("/api/v1/staff/download-rules/publish", { revision: data.draft_revision });
@@ -38,10 +40,24 @@ export function StaffDownloadRules({ initial }: { initial: StaffDownloadRulesRes
       <Field label="下载规则（Markdown）" htmlFor="download-rules-markdown"><Textarea id="download-rules-markdown" rows={12} maxLength={20000} value={markdown} onChange={(event) => setMarkdown(event.target.value)} /></Field>
       <label className="mt-3 flex items-center gap-2 text-sm"><input type="checkbox" checked={enabled} disabled={data.version === 0 || pending} onChange={(event) => setEnabled(event.target.checked)} />启用当前已发布版本的下载确认</label>
       <div className="mt-4 flex flex-wrap gap-3"><Button disabled={pending} onClick={() => void run(false)}>保存草稿与状态</Button>
-        <Button variant="primary" disabled={pending || dirty || !data.draft_markdown.trim()} onClick={() => void run(true)}>发布新版本并要求确认</Button></div>
+        <Button variant="primary" disabled={pending || dirty || !data.draft_markdown.trim()} onClick={() => setConfirmPublish(true)}>发布新版本并要求确认</Button></div>
     </Panel>
     <Panel title={`已发布版本：${String(data.version)}`} description={data.enabled ? "正在执行确认检查" : "确认检查未启用"}>
       {data.version > 0 ? <Markdown>{data.markdown}</Markdown> : <p className="text-sm text-fg-1">暂无已发布规则。</p>}
     </Panel>
+
+    <ConfirmDialog
+      open={confirmPublish}
+      onOpenChange={setConfirmPublish}
+      title={`发布下载规则版本 ${String(data.draft_revision)}？`}
+      description="发布会启用下载确认，并要求所有账号重新确认。未确认的网页下载、RSS 与签名下载都会被拒绝，直到用户确认。此操作不能撤销（只能再发一版）。"
+      confirmLabel="发布并启用"
+      tone="warn"
+      pending={pending}
+      onConfirm={() => {
+        setConfirmPublish(false);
+        void run(true);
+      }}
+    />
   </div>;
 }

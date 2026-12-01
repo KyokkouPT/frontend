@@ -9,6 +9,7 @@ import { Avatar } from "./ui/avatar";
 import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
 import { EmptyState } from "./ui/empty-state";
+import { ConfirmDialog } from "./ui/confirm-dialog";
 import { Textarea } from "./ui/field";
 import { Notice } from "./notice";
 import { Panel } from "./ui/panel";
@@ -45,6 +46,8 @@ export function CommentSection({ torrentId, initial }: { torrentId: number; init
   const [replyTo, setReplyTo] = useState<{ id: number; name: string } | null>(null);
   const [editing, setEditing] = useState<{ id: number; body: string } | null>(null);
   const [pending, setPending] = useState<string | null>(null);
+  /** 待删除评论：staff=true 时需要填写理由（写进审计） */
+  const [pendingDelete, setPendingDelete] = useState<{ id: number; staff: boolean } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -102,17 +105,7 @@ export function CommentSection({ torrentId, initial }: { torrentId: number; init
     }
   }
 
-  async function remove(id: number, staff: boolean): Promise<void> {
-    let reason: string | null = null;
-    if (staff) {
-      const input = window.prompt("删除理由（至少 2 个字，会写进审计）");
-      if (input === null) return;
-      reason = input.trim();
-      if (reason.length < 2) {
-        setError("删除理由至少 2 个字");
-        return;
-      }
-    }
+  async function remove(id: number, staff: boolean, reason: string | null = null): Promise<void> {
     setPending(`delete-${String(id)}`);
     setError(null);
     setNotice(null);
@@ -123,6 +116,7 @@ export function CommentSection({ torrentId, initial }: { torrentId: number; init
       });
       await reload();
       setNotice("已删除");
+      setPendingDelete(null);
       router.refresh();
     } catch (caught) {
       setError(errorText(caught, "删除失败，请稍后重试"));
@@ -186,7 +180,7 @@ export function CommentSection({ torrentId, initial }: { torrentId: number; init
                   editing={editing}
                   setEditing={setEditing}
                   onSaveEdit={() => void saveEdit()}
-                  onDelete={(staff) => void remove(item.id, staff)}
+                  onDelete={(staff) => setPendingDelete({ id: item.id, staff })}
                   onReply={() => setReplyTo({ id: item.id, name: item.author_name })}
                   pending={pending}
                   canModerate={data.can_moderate}
@@ -201,7 +195,7 @@ export function CommentSection({ torrentId, initial }: { torrentId: number; init
                           editing={editing}
                           setEditing={setEditing}
                           onSaveEdit={() => void saveEdit()}
-                          onDelete={(staff) => void remove(reply.id, staff)}
+                          onDelete={(staff) => setPendingDelete({ id: reply.id, staff })}
                           pending={pending}
                           canModerate={data.can_moderate}
                         />
@@ -238,6 +232,30 @@ export function CommentSection({ torrentId, initial }: { torrentId: number; init
           </div>
         )}
       </div>
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        onOpenChange={(next) => {
+          if (!next) setPendingDelete(null);
+        }}
+        title="删除这条评论？"
+        description={
+          pendingDelete?.staff
+            ? "站务删除会保留理由，并写进审计日志；作者会收到通知。"
+            : "删除后这条评论不再对其他用户显示；作者本人也看不到了。"
+        }
+        confirmLabel="删除评论"
+        tone="danger"
+        requireReason={
+          pendingDelete?.staff
+            ? { label: "删除理由", hint: "至少 2 个字，会写进审计日志", minLength: 2 }
+            : undefined
+        }
+        pending={pending !== null}
+        onConfirm={(reason) => {
+          if (!pendingDelete) return;
+          void remove(pendingDelete.id, pendingDelete.staff, pendingDelete.staff ? reason : null);
+        }}
+      />
     </Panel>
   );
 }

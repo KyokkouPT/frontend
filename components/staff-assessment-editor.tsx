@@ -14,6 +14,7 @@ import { Field, Input, Select, Textarea } from "./ui/field";
 import { Markdown } from "./markdown";
 import { Notice } from "./notice";
 import { Panel } from "./ui/panel";
+import { ConfirmDialog } from "./ui/confirm-dialog";
 
 const METRICS = [
   ["uploaded_delta", "上传增量"],
@@ -84,6 +85,10 @@ export function StaffAssessmentEditor({
   const [penaltySuspend, setPenaltySuspend] = useState(0);
   const [penaltyBan, setPenaltyBan] = useState(false);
   const [pending, setPending] = useState(false);
+  /** 含处罚的考核保存前二次确认 */
+  const [confirmSave, setConfirmSave] = useState(false);
+  /** 强制结算：影响所有进行中实例 */
+  const [pendingCheckout, setPendingCheckout] = useState<StaffAssessmentItem | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [assignIds, setAssignIds] = useState<Record<number, string>>({});
@@ -162,7 +167,10 @@ export function StaffAssessmentEditor({
     };
   }
 
-  async function save(): Promise<void> {
+  /**
+   * @param skipPenaltyGate 已经过二次确认时跳过处罚检查，避免确认后又弹一次
+   */
+  async function save(skipPenaltyGate = false): Promise<void> {
     const body = buildBody();
     if (!body.name) {
       setError("请填写名称");
@@ -172,10 +180,8 @@ export function StaffAssessmentEditor({
       setError("至少添加一个指标");
       return;
     }
-    if (
-      (body.penalty.ban || body.penalty.suspend_days > 0 || body.penalty.class_slug) &&
-      !window.confirm("该考核包含封禁、停用或降级处罚，确认保存？")
-    ) {
+    if (!skipPenaltyGate && (body.penalty.ban || body.penalty.suspend_days > 0 || body.penalty.class_slug)) {
+      setConfirmSave(true);
       return;
     }
     setPending(true);
@@ -286,7 +292,6 @@ export function StaffAssessmentEditor({
   }
 
   async function checkout(item: StaffAssessmentItem): Promise<void> {
-    if (!window.confirm(`确认强制结算「${item.name}」的所有进行中实例？`)) return;
     setPending(true);
     setError(null);
     try {
@@ -701,7 +706,7 @@ export function StaffAssessmentEditor({
                   <Button variant="ghost" onClick={() => edit(item)} disabled={pending}>
                     编辑
                   </Button>
-                  <Button variant="ghost" onClick={() => void checkout(item)} disabled={pending}>
+                  <Button variant="ghost" onClick={() => setPendingCheckout(item)} disabled={pending}>
                     强制结算
                   </Button>
                   <Button variant="ghost" onClick={() => void loadParticipants(item)} disabled={pending}>
@@ -747,6 +752,34 @@ export function StaffAssessmentEditor({
           </div>
         )}
       </Panel>
+
+      <ConfirmDialog
+        open={confirmSave}
+        onOpenChange={setConfirmSave}
+        title="保存包含处罚的考核？"
+        description="该考核设置了封禁、停用或降级处罚。考生未达标时会自动执行对应处罚，并写入审计日志。"
+        confirmLabel="保存考核"
+        tone="warn"
+        pending={pending}
+        onConfirm={() => {
+          setConfirmSave(false);
+          void save(true);
+        }}
+      />
+
+      <ConfirmDialog
+        open={pendingCheckout !== null}
+        onOpenChange={(next) => {
+          if (!next) setPendingCheckout(null);
+        }}
+        title={pendingCheckout ? `强制结算「${pendingCheckout.name}」？` : "强制结算"}
+        description="所有进行中的实例会立即结算并按结果执行奖励或处罚，不能撤销。"
+        confirmLabel="强制结算"
+        pending={pending}
+        onConfirm={() => {
+          if (pendingCheckout) void checkout(pendingCheckout);
+        }}
+      />
     </div>
   );
 }

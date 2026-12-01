@@ -16,6 +16,7 @@ import { EmptyState } from "./ui/empty-state";
 import { Field, Input, Select } from "./ui/field";
 import { Notice } from "./notice";
 import { Panel } from "./ui/panel";
+import { ConfirmDialog } from "./ui/confirm-dialog";
 
 function errorText(error: unknown, fallback: string): string {
   return error instanceof ApiClientError
@@ -45,6 +46,8 @@ export function SubtitleSection({
   const [title, setTitle] = useState("");
   const [anonymous, setAnonymous] = useState(false);
   const [pending, setPending] = useState<string | null>(null);
+  /** 待删除字幕：staff=true（删别人的）时需要填写理由 */
+  const [pendingDelete, setPendingDelete] = useState<{ id: number; staff: boolean } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -91,17 +94,7 @@ export function SubtitleSection({
     }
   }
 
-  async function remove(id: number, staff: boolean): Promise<void> {
-    let reason: string | null = null;
-    if (staff) {
-      const input = window.prompt("删除理由（至少 2 个字，会写进审计）");
-      if (input === null) return;
-      reason = input.trim();
-      if (reason.length < 2) {
-        setError("删除理由至少 2 个字");
-        return;
-      }
-    }
+  async function remove(id: number, staff: boolean, reason: string | null = null): Promise<void> {
     setPending(`delete-${String(id)}`);
     setError(null);
     setNotice(null);
@@ -112,6 +105,7 @@ export function SubtitleSection({
       });
       await reload();
       setNotice("已删除");
+      setPendingDelete(null);
       router.refresh();
     } catch (caught) {
       setError(errorText(caught, "删除失败，请稍后重试"));
@@ -212,7 +206,7 @@ export function SubtitleSection({
                       variant="ghost"
                       disabled={pending !== null}
                       // 自己的字幕删掉不用理由；站务删别人的必须填（后端强制）。
-                      onClick={() => void remove(item.id, !item.is_mine)}
+                      onClick={() => setPendingDelete({ id: item.id, staff: !item.is_mine })}
                     >
                       删除
                     </Button>
@@ -223,6 +217,29 @@ export function SubtitleSection({
           </ul>
         )}
       </div>
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        onOpenChange={(next) => {
+          if (!next) setPendingDelete(null);
+        }}
+        title="删除这条字幕？"
+        description={
+          pendingDelete?.staff
+            ? "站务删除会保留理由并写进审计日志；上传者会收到通知。"
+            : "删除后该字幕不再对其他用户可见。"
+        }
+        confirmLabel="删除字幕"
+        requireReason={
+          pendingDelete?.staff
+            ? { label: "删除理由", hint: "至少 2 个字，会写进审计日志", minLength: 2 }
+            : undefined
+        }
+        pending={pending !== null}
+        onConfirm={(reason) => {
+          if (!pendingDelete) return;
+          void remove(pendingDelete.id, pendingDelete.staff, pendingDelete.staff ? reason : null);
+        }}
+      />
     </Panel>
   );
 }

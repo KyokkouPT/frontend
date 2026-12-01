@@ -14,6 +14,7 @@ import { Button } from "./ui/button";
 import { Field, Input, Select, Textarea } from "./ui/field";
 import { Notice } from "./notice";
 import { Panel } from "./ui/panel";
+import { ConfirmDialog } from "./ui/confirm-dialog";
 
 const METRICS = [
   { value: "age_days", label: "注册天数" },
@@ -162,10 +163,12 @@ export function StaffMessageComposer({ classes }: { classes: StaffMessageOptions
     }
   }
 
+  /** 群发不可撤回，发送前二次确认（确认框里带上目标人数） */
+  const [confirmSend, setConfirmSend] = useState(false);
+
   async function send(): Promise<void> {
     const payload = buildBody();
     if (!payload) return;
-    if (!window.confirm("确认向符合条件的用户发送站内信？发送后不能撤回。")) return;
     setPending(true);
     setError(null);
     setMessage(null);
@@ -357,7 +360,7 @@ export function StaffMessageComposer({ classes }: { classes: StaffMessageOptions
             </Button>
             <Button
               variant="primary"
-              onClick={() => void send()}
+              onClick={() => setConfirmSend(true)}
               disabled={pending || jobRunning || !title.trim() || !body.trim()}
             >
               {jobRunning ? "发送中…" : "发送站内信"}
@@ -365,6 +368,24 @@ export function StaffMessageComposer({ classes }: { classes: StaffMessageOptions
           </div>
         </div>
       </Panel>
+
+      <ConfirmDialog
+        open={confirmSend}
+        onOpenChange={setConfirmSend}
+        title="确认群发站内信？"
+        description={
+          preview
+            ? `将发送给 ${String(preview.recipients)} 位用户（符合当前筛选条件）。发送后不能撤回，也不支持逐条回滚。`
+            : "发送后不能撤回，也不支持逐条回滚。建议先点「预览收件人」核对人数。"
+        }
+        confirmLabel="确认发送"
+        tone="warn"
+        pending={pending || jobRunning}
+        onConfirm={() => {
+          setConfirmSend(false);
+          void send();
+        }}
+      />
     </div>
   );
 }

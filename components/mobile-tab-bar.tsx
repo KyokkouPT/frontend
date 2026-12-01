@@ -22,7 +22,7 @@ export function MobileTabBar() {
   return (
     <nav
       aria-label="快捷入口"
-      className="fixed inset-x-0 bottom-0 z-[150] border-t border-line bg-surface-0/95 backdrop-blur-md md:hidden"
+      className="fixed inset-x-0 bottom-0 z-(--z-tabbar) border-t border-line bg-surface-0/95 backdrop-blur-md md:hidden"
       style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
     >
       <ul className="grid" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>

@@ -153,7 +153,7 @@ export function UserMenu() {
           ref={menuRef}
           role="menu"
           aria-label="账号菜单"
-          className="absolute top-[calc(100%+8px)] right-0 z-[200] w-[240px] overflow-hidden rounded-md border border-line bg-surface-1 shadow-2xl"
+          className="absolute top-[calc(100%+8px)] right-0 z-(--z-popover) w-[240px] overflow-hidden rounded-md border border-line bg-surface-1 shadow-2xl"
         >
           <div className="flex items-center gap-2.5 border-b border-line px-3 py-3">
             <Avatar
