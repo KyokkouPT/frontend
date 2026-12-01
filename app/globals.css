@@ -16,27 +16,48 @@
   --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", "Cascadia Mono",
     Consolas, monospace;
 
-  /* ---- 字号：覆盖默认 scale，贴合设计稿的 11/12/13/14 ---- */
+  /* ---- 字号：对齐 docs/08 §3 的 6 档 ----
+     页面标题 24/32 · 区块标题 16/24 · 正文 14/22 · 辅助 12/18 · 数值大 20/28 · 数值中 14/20
+     额外保留 2xs(11) 与 lg(18) 两个 UI 补充档。
+     只允许使用这些；任何任意像素字号都是违规。 */
   --text-2xs: 11px;
   --text-2xs--line-height: 15px;
   --text-xs: 12px;
-  --text-xs--line-height: 16px;
+  --text-xs--line-height: 18px;
   --text-sm: 13px;
   --text-sm--line-height: 18px;
   --text-base: 14px;
   --text-base--line-height: 22px;
-  --text-lg: 15px;
-  --text-lg--line-height: 20px;
-  --text-xl: 22px;
-  --text-xl--line-height: 30px;
+  --text-md: 16px;
+  --text-md--line-height: 24px;
+  --text-lg: 18px;
+  --text-lg--line-height: 26px;
+  --text-xl: 20px;
+  --text-xl--line-height: 28px;
   --text-2xl: 24px;
   --text-2xl--line-height: 32px;
 
-  /* ---- 圆角：设计稿是 6 / 10 / 14 / pill ---- */
+  /* ---- 圆角：4 / 6 / 10 / 14 / pill ---- */
+  --radius-xs: 4px;
   --radius-sm: 6px;
   --radius-md: 10px;
   --radius-lg: 14px;
   --radius-pill: 999px;
+
+  /* ---- 控件高度：替代 35 处写死的两套高度 ---- */
+  --control-h: 40px;
+  --control-h-md: 34px;
+  --control-h-sm: 32px;
+
+  /* ---- z-index 命名梯子：只允许这 8 档 ---- */
+  --z-base: 0;
+  --z-sticky: 20;
+  --z-tabbar: 30;
+  --z-scrim: 40;
+  --z-panel: 50;
+  --z-popover: 60;
+  --z-modal: 70;
+  --z-progress: 80;
 
   /* ---- 默认主题：极昼 polar（亮色） ---- */
   --color-surface-0: #f6f8fa;
@@ -49,27 +70,57 @@
 
   --color-fg-0: #0e1922;
   --color-fg-1: #4a5967;
-  --color-fg-2: #5f6b77;
+  --color-fg-2: #57626e; /* white 6.22 · surface-2 5.53 · surface-3 5.03 */
 
   /* 深青：白底 5.0:1。亮青 #46E0C0 在白底只有 1.9:1，不能直接用 */
   --color-accent: #0b7d68;
   --color-accent-ink: #ffffff;
-  --color-accent-2: #6d5bd0;
+  /* 次色改同色相亮青：原来的 #6d5bd0 是紫色，baseline 禁止紫色装饰渐变。 */
+  --color-accent-2: #5fd3d3;
+  --color-accent-soft: #eff8f6; /* accent 在其上 4.68:1（11px 小字达标） */
 
   --color-ok: #1a7f37;
   --color-warn: #9a6700;
   --color-danger: #cf222e;
+
+  /* 实心色块上的前景色。必须**逐主题**给：
+     白字在深色主题的 ok/warn 上只有 2.5:1；accent-2 是浅青，永远配深色字。 */
+  --color-on-accent: #ffffff;
+  --color-on-accent-2: #04231d;
+  --color-on-ok: #ffffff;
+  --color-on-warn: #ffffff;
+  --color-on-danger: #ffffff;
+  --color-on-free: #ffffff;
+
+  /* 主按钮 hover：不再跳去 accent-2（浅青 + 白字 = 1.79:1）。
+     用同色相压深一档，白字 6.83:1。 */
+  --color-accent-hover: #096753;
+  --color-on-accent-hover: #ffffff;
+
+  /* 语义色浅底：角标用「实色浅底 + 实色前景」，不用 alpha 叠加。
+     alpha 叠在 surface-2/3 上实测会掉到 3.7~4.4，11px 小字不达标。 */
+  --color-ok-soft: #eef8f0;
+  --color-warn-soft: #fdf8ef;
+  --color-danger-soft: #fdf1f2;
+
+  /* 促销语义色：紫色只允许出现在这里（FREE 角标），不作为装饰 */
   --color-free: #6d28d9;
+  --color-free-soft: #f5f0fe;
   --color-promo2x: #0b7d68;
+  --color-promo2x-soft: #f0f9f8;
+  --color-on-promo2x: #ffffff; /* 亮色主题的 2× 底是深青，要白字 */
 
   --color-ring-track: #e1e8ef;
+
+  /* 遮罩：组件里不再写 bg-black/45 */
+  --color-scrim: rgb(14 25 34 / 0.45);
 
   --shadow-card: 0 1px 2px rgb(14 25 34 / 0.06);
   --shadow-pop: 0 8px 24px rgb(14 25 34 / 0.1);
 
   /* 页面装饰光晕（非 utility，仅作变量） */
-  --glow-a: rgb(11 125 104 / 0.07);
-  --glow-b: rgb(109 91 208 / 0.05);
+  --glow-a: rgb(11 125 104 / 0.06);
+  --glow-b: rgb(95 211 211 / 0.06);
 }
 
 /* 默认浅色。原生控件（select / checkbox / range）靠它；
@@ -94,25 +145,48 @@
 
   --color-fg-0: #e6edf3;
   --color-fg-1: #8b98a9;
-  --color-fg-2: #7b8899;
+  --color-fg-2: #8895a6; /* surface-1 5.85 · surface-2 5.24 · surface-3 4.62 */
 
   --color-accent: #46e0c0;
   --color-accent-ink: #04231d;
-  --color-accent-2: #8b7bff;
+  --color-accent-2: #7fe9d6;
+  --color-accent-soft: #102a26;
 
   --color-ok: #3fb950;
   --color-warn: #d29922;
   --color-danger: #f85149;
+
+  /* 深色主题的实心色更亮，前景必须转深；白字在这些底上只有 1.4~3.4:1 */
+  --color-on-accent: #04231d;
+  --color-on-accent-2: #04231d;
+  --color-on-ok: #0b0f14;
+  --color-on-warn: #0b0f14;
+  --color-on-danger: #0b0f14;
+  --color-on-free: #0b0f14;
+
+  /* 极光主色已经很亮，hover 只能再提亮一档，前景仍是深色 */
+  --color-accent-hover: #6ff0d6;
+  --color-on-accent-hover: #04231d;
+
+  --color-ok-soft: #0f2a17;
+  --color-warn-soft: #2a2211;
+  --color-danger-soft: #2c1416;
+
   --color-free: #a371f7;
+  --color-free-soft: #221733;
   --color-promo2x: #46e0c0;
+  --color-promo2x-soft: #102a26;
+  --color-on-promo2x: #04231d; /* 深色主题的 2× 底是亮青，要深字 */
 
   --color-ring-track: #1e2a38;
+
+  --color-scrim: rgb(0 0 0 / 0.6);
 
   --shadow-card: 0 1px 2px rgb(0 0 0 / 0.4);
   --shadow-pop: 0 8px 24px rgb(0 0 0 / 0.45);
 
-  --glow-a: rgb(70 224 192 / 0.07);
-  --glow-b: rgb(139 123 255 / 0.06);
+  --glow-a: rgb(70 224 192 / 0.05);
+  --glow-b: rgb(127 233 214 / 0.05);
 }
 
 /* ============================ 基础层 ============================ */
@@ -140,6 +214,37 @@
   /* lucide 图标默认描边 2，设计稿是 1.75 */
   .lucide {
     stroke-width: 1.75;
+  }
+
+  /* ===== 数值必须等宽对齐（docs/08 §1-3） =====
+     不再逐处加 tabular-nums：等宽字体 + 表格列一次性统一。
+     JetBrains Mono 失败回退到系统字体时，数字宽度也不会抖。 */
+  .font-mono,
+  code,
+  kbd,
+  samp,
+  [data-num] {
+    font-variant-numeric: tabular-nums;
+  }
+
+  table {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ===== 焦点环：一条规则管全站 =====
+     任何可聚焦元素都有 2px accent 焦点环 + 2px offset（docs/08 §8）。
+     组件里不需要再写 focus-visible:outline-2 …，也就不会漏。
+     用 :focus-visible 而不是 :focus，鼠标点击不会出现环。 */
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+
+  /* <dialog> 自身不是交互控件：Tab 出最后一个元素时浏览器会把焦点交还给它，
+     此时画一层焦点环会让用户以为「整个弹窗被选中了」。 */
+  dialog:focus,
+  dialog:focus-visible {
+    outline: none;
   }
 
   /* 指针：浏览器给 <a> 是 cursor:pointer、给 <button> 是 cursor:default，
@@ -183,13 +288,13 @@
     position: absolute;
     left: 16px;
     top: -48px;
-    z-index: 300;
+    z-index: var(--z-progress);
     padding: 8px 12px;
     border-radius: var(--radius-sm);
     background: var(--color-accent);
-    color: var(--color-accent-ink);
+    color: var(--color-on-accent);
     font-weight: 600;
-    transition: top 120ms cubic-bezier(0.22, 0.61, 0.36, 1);
+    transition: top 120ms ease-out;
   }
 
   .skip-link:focus-visible {
@@ -204,7 +309,9 @@
     *::before,
     *::after {
       animation-duration: 0.001ms !important;
+      animation-iteration-count: 1 !important;
       transition-duration: 0.001ms !important;
+      scroll-behavior: auto !important;
     }
   }
 }
@@ -212,10 +319,13 @@
 /* ============================ 移动端抽屉动画 ============================
    入场用 @starting-style：元素第一次插入 DOM 时从「屏幕外/透明」过渡到目标态，
    全程不依赖 requestAnimationFrame —— 后台标签页里 rAF 会被降频甚至不触发，
-   那样抽屉会卡在关闭位置打不开（踩过一次）。 */
+   那样抽屉会卡在关闭位置打不开（踩过一次）。
+
+   时长 200ms、ease-out：交互反馈上限（baseline: NEVER exceed 200ms）。
+   只动 transform 与 opacity，不动 left/width。 */
 .kp-drawer-panel {
   transform: translateX(-100%);
-  transition: transform 300ms cubic-bezier(0.22, 0.61, 0.36, 1);
+  transition: transform 200ms ease-out;
 }
 
 .kp-drawer-panel[data-shown="true"] {
@@ -224,7 +334,7 @@
 
 .kp-drawer-mask {
   opacity: 1;
-  transition: opacity 300ms ease-out;
+  transition: opacity 200ms ease-out;
 }
 
 .kp-drawer-mask[data-shown="false"] {
@@ -254,16 +364,15 @@
 
 /* ============================ 加载骨架 ============================
    壳内导航（站务 ⇄ 站点）时，Next 会用最近的 loading.tsx 替换内容区。
-   骨架块用「流光」而不是单纯 pulse：亮色主题里 pulse 到 50% 会显得发灰，
-   流光只沿一个方向扫过，视觉上更接近「正在取数据」。
 
-   关键帧只改 background-position，不触发重排；reduced-motion 下整体关掉。 */
+   用 transform 扫光，不动 background-position：后者是 paint 属性，
+   整页骨架（SiteLoadingBody）铺满内容区时会持续重绘，低端机上掉帧明显。 */
 @keyframes kp-shimmer {
   from {
-    background-position: -160% 0;
+    transform: translateX(-100%);
   }
   to {
-    background-position: 260% 0;
+    transform: translateX(100%);
   }
 }
 
@@ -272,15 +381,21 @@
   overflow: hidden;
   border-radius: var(--radius-sm);
   background-color: var(--color-surface-2);
-  background-image: linear-gradient(
-    100deg,
-    transparent 20%,
-    color-mix(in oklab, var(--color-surface-1) 78%, transparent) 42%,
-    transparent 64%
+}
+
+.kp-skeleton::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: 60%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    color-mix(in oklab, var(--color-surface-1) 85%, transparent) 50%,
+    transparent 100%
   );
-  background-size: 220% 100%;
-  background-repeat: no-repeat;
-  animation: kp-shimmer 1.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  animation: kp-shimmer 1.4s ease-in-out infinite;
 }
 
 /* 骨架里偶尔要放实心装饰（图标底、品牌块），这些不参与流光 */
@@ -288,17 +403,26 @@
   background-color: var(--color-surface-2);
 }
 
-/* 顶部细进度条：壳内导航期间给出「正在切换」的明确信号，
-   不抢内容区的注意力，也不引起布局位移。 */
+/* 屏幕外暂停扫光：后台标签页 / 滚出视口的骨架不占 CPU。 */
+@supports (animation-timeline: view()) {
+  .kp-skeleton::after {
+    animation-timeline: view();
+    animation-range: cover 0% cover 100%;
+    animation-duration: auto;
+    animation-iteration-count: 1;
+    animation-fill-mode: both;
+  }
+}
+
+/* ============================ 顶部进度条 ============================
+   壳内导航期间给出「正在切换」的明确信号，不抢内容区注意力，也不引起布局位移。
+   只动 transform（合成器属性），不动 width/left。 */
 @keyframes kp-progress {
-  0% {
-    transform: translateX(-100%) scaleX(0.35);
+  from {
+    transform: translateX(-100%) scaleX(0.4);
   }
-  55% {
-    transform: translateX(10%) scaleX(0.6);
-  }
-  100% {
-    transform: translateX(120%) scaleX(0.45);
+  to {
+    transform: translateX(220%) scaleX(0.6);
   }
 }
 
@@ -315,40 +439,38 @@
   inset-inline: 0;
   top: 0;
   height: 2px;
+  z-index: var(--z-progress);
 }
 
 .kp-progress-bar::after {
   content: "";
   position: absolute;
   inset-block: 0;
-  width: 100%;
-  background-image: linear-gradient(
-    90deg,
-    transparent 0%,
-    var(--color-accent) 45%,
-    var(--color-accent-2) 100%
-  );
-  animation: kp-progress 1.4s ease-in-out infinite;
+  width: 50%;
+  background-color: var(--color-accent);
+  animation: kp-progress 1.2s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .kp-skeleton {
+  .kp-skeleton::after {
     animation: none;
-    background-image: none;
+    opacity: 0;
   }
 
   .kp-progress-bar::after {
     animation: none;
-    opacity: 0.5;
+    width: 100%;
+    opacity: 0.6;
     transform: none;
   }
 }
 
 /* ============================ 彩虹 ID ============================
    商店里买的纯装饰：买了以后个人主页的用户名用渐变色。
-   用 background-clip 而不是逐字上色，所以任意长度的名字都均匀分布；
-   文字本身仍然是 text-fg-0 的语义，只是被渐变"描"上去。
-   reduced-motion / 不支持 background-clip 的场合退回单色。 */
+
+   ⚠️ 这是**产品显式要求的例外**：baseline 禁止多彩渐变，但「彩虹名」
+   本身就是该商品的全部价值（用户花魔力值买的）。仅限 .rainbow-name，
+   不得扩散到任何其他组件。reduced-motion / 不支持 background-clip 时退回单色。 */
 .rainbow-name {
   background-image: linear-gradient(
     90deg,
@@ -388,4 +510,54 @@
     color: var(--color-accent);
     background-image: none;
   }
+}
+
+/* ============================ 对话框 ============================
+   用原生 <dialog>：焦点陷阱、Esc 关闭、关闭后回焦、背景 inert 全部由浏览器负责，
+   不要手写 keydown 监听 + aria-hidden 的伪陷阱。
+
+   这里只补外观与 ::backdrop。 */
+dialog.kp-dialog {
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-1);
+  color: var(--color-fg-0);
+  padding: 0;
+  box-shadow: var(--shadow-pop);
+  max-width: min(32rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+}
+
+dialog.kp-dialog::backdrop {
+  background: var(--color-scrim);
+}
+
+/* 原生 dialog.showModal() 只让背景 inert，**不会**锁 body 滚动。
+   不锁的话，用滚轮能在弹窗打开时把背景内容拖走。 */
+body:has(dialog[open]) {
+  overflow: hidden;
+}
+
+/* 移动端抽屉形态的 dialog：贴左边、满高、无圆角 */
+dialog.kp-dialog-drawer {
+  margin: 0;
+  max-width: none;
+  max-height: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: var(--color-surface-0);
+  height: 100dvh;
+}
+
+/* 数字输入框去掉上下箭头：只是视觉，不阻断任何输入 */
+input[type="number"] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button {
+  appearance: none;
+  margin: 0;
 }

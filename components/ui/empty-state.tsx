@@ -18,7 +18,7 @@ export function EmptyState({
           {icon}
         </span>
       )}
-      <h3 className="text-lg font-semibold">{title}</h3>
+      <h3 className="text-balance text-md font-semibold">{title}</h3>
       {description && <p className="max-w-[380px] text-sm text-fg-1">{description}</p>}
       {actions && <div className="flex flex-wrap justify-center gap-2">{actions}</div>}
     </div>

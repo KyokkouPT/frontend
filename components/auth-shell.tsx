@@ -28,7 +28,7 @@ export function AuthShell({ site, children }: { site: SiteIdentity | null; child
           />
           <Link href="/" className="relative flex items-center gap-2.5" aria-label={`${name} 首页`}>
             <BrandMark size={32} />
-            <span className="text-lg font-semibold tracking-[-0.01em]">{name}</span>
+            <span className="text-md font-semibold">{name}</span>
           </Link>
 
           <div className="relative max-w-[420px]">

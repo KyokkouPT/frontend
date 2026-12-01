@@ -29,7 +29,7 @@ export function TopBar() {
 
       <Link href="/" className="flex min-w-0 shrink-0 items-center gap-2" aria-label={name}>
         <BrandMark />
-        <span className="hidden max-w-[220px] truncate text-lg font-semibold tracking-[-0.01em] md:inline">
+        <span className="hidden max-w-56 truncate text-md font-semibold md:inline">
           {name}
         </span>
       </Link>
