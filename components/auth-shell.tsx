@@ -14,7 +14,7 @@ export function AuthShell({ site, children }: { site: SiteIdentity | null; child
   const tagline = site?.tagline ?? "私有种子站引擎";
 
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="flex min-h-dvh flex-col">
       <div className="grid flex-1 lg:grid-cols-2">
         <div className="relative hidden flex-col justify-between overflow-hidden border-r border-line bg-surface-1 p-10 lg:flex">
           <div

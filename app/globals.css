@@ -1,4 +1,13 @@
-@import "tailwindcss";
+@import "tailwindcss" source(none);
+
+/* 显式声明扫描范围。
+   Tailwind v4 的自动内容检测会把项目里任何字面量当候选类名 —— 包括注释和文档字符串，
+   以及 .next 里上一轮构建的产物。那会让已经删掉的 class（旧写法的反例）
+   一直留在产物里，也让「产物里没有违规 utility」这条验收失效。
+   只声明三个真正的 UI 目录。 */
+@source "../app";
+@source "../components";
+@source "../lib";
 
 /* ============================================================
    KyokkouPT · 设计系统 → Tailwind v4

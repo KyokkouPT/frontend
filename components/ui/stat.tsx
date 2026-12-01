@@ -97,8 +97,9 @@ export function Bar({
         aria-label={typeof label === "string" ? label : undefined}
       >
         {/*
-          宽度即时生效，视觉用 transform: scaleX() —— transition-[width] 会动布局属性，
-          页面里多个进度条一起动时每帧触发布局。scaleX 只走合成器。
+          宽度即时生效，视觉用 transform: scaleX()。
+          过渡宽度属于布局属性，页面里多个进度条一起动时每帧都会触发布局；
+          scaleX 只走合成器。
         */}
         <i
           className="block h-full origin-left rounded-sm transition-transform duration-200 ease-out motion-reduce:transition-none"
