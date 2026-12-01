@@ -80,6 +80,8 @@ export default async function StaffHnrPage() {
           exemptHr: item.exempt_hr,
         }))}
         canEditPolicy={canEditPolicy}
+        globalEnabled={policies.global_enabled}
+        allowNewPolicies={policies.allow_new_policies}
       />
     </>
   );

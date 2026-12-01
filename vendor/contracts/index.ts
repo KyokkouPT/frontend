@@ -1493,6 +1493,16 @@ export const hnrPolicy = z.object({
   seed_seconds: z.number().int(),
   /** 考察期天数；超期未达标即 unreached。 */
   deadline_days: z.number().int(),
+  /**
+   * 达标模式：
+   * - `seed_time`：做种够时长即可（默认，历史行为）
+   * - `ratio`：该种子分享率达标即可
+   * - `either`：任一满足即可
+   * - `both`：两个都要满足
+   */
+  requirement: z.enum(["seed_time", "ratio", "either", "both"]),
+  /** 分享率门槛；按该种子的 snatch 累计上传/下载计算。 */
+  min_ratio: z.number(),
   /** 豁免用户（已解析用户名；用户已删除时为 null）。 */
   exempt_users: z.array(z.object({ id: z.number().int(), username: z.string().nullable() })),
   /** 豁免等级（已解析等级名；等级已不存在时为 null）。 */
@@ -1500,7 +1510,13 @@ export const hnrPolicy = z.object({
 });
 export type HnrPolicy = z.infer<typeof hnrPolicy>;
 
-export const hnrPoliciesResponse = z.object({ items: z.array(hnrPolicy) });
+export const hnrPoliciesResponse = z.object({
+  items: z.array(hnrPolicy),
+  /** 全站总开关；关闭时不再产生新义务（已有义务照常结算）。 */
+  global_enabled: z.boolean(),
+  /** 是否允许新建/修改策略。 */
+  allow_new_policies: z.boolean(),
+});
 export type HnrPoliciesResponse = z.infer<typeof hnrPoliciesResponse>;
 
 /** 保存策略：按分区 upsert，`section_slug` 为 null 表示全局。 */
@@ -1511,6 +1527,8 @@ export const updateHnrPolicyBody = z.object({
   min_download: z.number().int().min(0),
   seed_seconds: z.number().int().min(0),
   deadline_days: z.number().int().min(1).max(3650),
+  requirement: z.enum(["seed_time", "ratio", "either", "both"]).default("seed_time"),
+  min_ratio: z.number().min(0).max(1000).default(1),
   /** 豁免用户 id；不存在的 id 会被后端拒绝（不静默丢弃）。 */
   exempt_user_ids: z.array(z.number().int().positive()).max(500).default([]),
   /** 豁免等级 slug；不存在的 slug 会被后端拒绝。 */
@@ -1530,7 +1548,7 @@ export const hnrObligationItem = z.object({
   required_seconds: z.number().int(),
   seeded_seconds: z.number().int(),
   deadline_at: z.number(),
-  status: z.enum(["inspecting", "reached", "unreached", "pardoned"]),
+  status: z.enum(["inspecting", "reached", "unreached", "pardoned", "voided"]),
   resolved_at: z.number().nullable(),
   created_at: z.number(),
   pardon_reason: z.string().nullable(),
@@ -1547,6 +1565,8 @@ export const hnrObligationsResponse = z.object({
     unreached: z.number().int(),
     reached: z.number().int(),
     pardoned: z.number().int(),
+    /** 因全站关闭 H&R 而自动作废（不扣分、不计入待处理）。 */
+    voided: z.number().int(),
   }),
 });
 export type HnrObligationsResponse = z.infer<typeof hnrObligationsResponse>;
@@ -1602,7 +1622,7 @@ export const myHnrResponse = z.object({
       required_seconds: z.number().int(),
       seeded_seconds: z.number().int(),
       deadline_at: z.number(),
-      status: z.enum(["inspecting", "reached", "unreached", "pardoned"]),
+      status: z.enum(["inspecting", "reached", "unreached", "pardoned", "voided"]),
       resolved_at: z.number().nullable(),
       created_at: z.number(),
     }),
@@ -2583,6 +2603,12 @@ export const staffSettings = z.object({
     give_up_deduct: z.number().int(),
     unreached_deduct: z.number().int(),
   }),
+  hnr: z.object({
+    /** 全站总开关：关闭后不再产生新义务，已有义务照常结算。 */
+    enabled: z.boolean(),
+    /** 是否允许新建/修改策略。 */
+    allow_new_policies: z.boolean(),
+  }),
   uploads: z.object({
     /** 关闭后只挡新上传，已有图片仍可访问。 */
     images_enabled: z.boolean(),
@@ -2724,6 +2750,7 @@ export const updateStaffSettingsBody = z.object({
   }).partial().optional(),
   password_reset: staffSettings.shape.password_reset.partial().optional(),
   tracker: staffSettings.shape.tracker.partial().optional(),
+  hnr: staffSettings.shape.hnr.partial().optional(),
   uploads: staffSettings.shape.uploads.partial().optional(),
   claims: staffSettings.shape.claims.partial().optional(),
 });

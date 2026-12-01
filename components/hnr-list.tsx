@@ -11,6 +11,7 @@ const STATUS: Record<string, { label: string; tone: BadgeTone }> = {
   unreached: { label: "未达标", tone: "danger" },
   reached: { label: "已达标", tone: "ok" },
   pardoned: { label: "已豁免", tone: "muted" },
+  voided: { label: "已作废", tone: "muted" },
 };
 
 function progress(seeded: number, required: number): number {

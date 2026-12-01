@@ -41,6 +41,7 @@ export function SettingsEditor({ initial }: { initial: StaffSettings }) {
           },
           password_reset: settings.password_reset,
           tracker: settings.tracker,
+          hnr: settings.hnr,
           uploads: settings.uploads,
           claims: settings.claims,
         }),
@@ -90,7 +91,7 @@ export function SettingsEditor({ initial }: { initial: StaffSettings }) {
               onChange={(event) =>
                 patch("site", { allow_guest_access: event.target.checked })
               }
-              className="size-[15px] accent-accent"
+              className="size-4 accent-accent"
             />
             允许未登录用户访问站点页面
           </label>
@@ -118,7 +119,7 @@ export function SettingsEditor({ initial }: { initial: StaffSettings }) {
               type="checkbox"
               checked={settings.registration.open}
               onChange={(event) => patch("registration", { open: event.target.checked })}
-              className="size-[15px] accent-accent"
+              className="size-4 accent-accent"
             />
             开放注册
           </label>
@@ -129,7 +130,7 @@ export function SettingsEditor({ initial }: { initial: StaffSettings }) {
               onChange={(event) =>
                 patch("registration", { invite_registration_enabled: event.target.checked })
               }
-              className="size-[15px] accent-accent"
+              className="size-4 accent-accent"
             />
             允许邀请码注册
           </label>
@@ -140,7 +141,7 @@ export function SettingsEditor({ initial }: { initial: StaffSettings }) {
               onChange={(event) =>
                 patch("registration", { invite_require_email: event.target.checked })
               }
-              className="size-[15px] accent-accent"
+              className="size-4 accent-accent"
             />
             生成邀请码时要求填写预注册邮箱
           </label>
@@ -151,7 +152,7 @@ export function SettingsEditor({ initial }: { initial: StaffSettings }) {
               onChange={(event) =>
                 patch("registration", { invite_require_username: event.target.checked })
               }
-              className="size-[15px] accent-accent"
+              className="size-4 accent-accent"
             />
             生成邀请码时要求填写预注册用户名
           </label>
@@ -261,7 +262,7 @@ export function SettingsEditor({ initial }: { initial: StaffSettings }) {
               onChange={(event) =>
                 patch("password_reset", { enabled: event.target.checked })
               }
-              className="size-[15px] accent-accent"
+              className="size-4 accent-accent"
             />
             开放密码找回（需要已配置 SMTP）
           </label>
@@ -346,9 +347,45 @@ export function SettingsEditor({ initial }: { initial: StaffSettings }) {
               type="checkbox"
               checked={settings.tracker.allow_ipv6}
               onChange={(event) => patch("tracker", { allow_ipv6: event.target.checked })}
-              className="size-[15px] accent-accent"
+              className="size-4 accent-accent"
             />
             允许 IPv6
+          </label>
+        </div>
+      </Panel>
+
+      <Panel
+        title="H&R"
+        description="全站总开关；关闭后不再产生新义务，已有义务照常结算（不追溯）"
+      >
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="flex items-start gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={settings.hnr.enabled}
+              onChange={(event) => patch("hnr", { enabled: event.target.checked })}
+              className="mt-0.5 size-4 accent-accent"
+            />
+            <span>
+              启用 H&R
+              <span className="block text-2xs text-fg-2">
+                关闭后不会再给新下载记义务；正在考察中的记录仍会正常判定
+              </span>
+            </span>
+          </label>
+          <label className="flex items-start gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={settings.hnr.allow_new_policies}
+              onChange={(event) => patch("hnr", { allow_new_policies: event.target.checked })}
+              className="mt-0.5 size-4 accent-accent"
+            />
+            <span>
+              允许在 H&R 管理里新建/修改策略
+              <span className="block text-2xs text-fg-2">
+                关闭后「H&R 管理」只读，防止误删兜底策略
+              </span>
+            </span>
           </label>
         </div>
       </Panel>
@@ -363,7 +400,7 @@ export function SettingsEditor({ initial }: { initial: StaffSettings }) {
               type="checkbox"
               checked={settings.claims.enabled}
               onChange={(event) => patch("claims", { enabled: event.target.checked })}
-              className="mt-0.5 size-[15px] accent-accent"
+              className="mt-0.5 size-4 accent-accent"
             />
             <span>
               启用认领
@@ -452,7 +489,7 @@ export function SettingsEditor({ initial }: { initial: StaffSettings }) {
               type="checkbox"
               checked={settings.uploads.images_enabled}
               onChange={(event) => patch("uploads", { images_enabled: event.target.checked })}
-              className="mt-0.5 size-[15px] accent-accent"
+              className="mt-0.5 size-4 accent-accent"
             />
             <span>
               允许上传图片

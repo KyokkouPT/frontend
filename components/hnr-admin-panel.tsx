@@ -15,7 +15,7 @@ import { Badge, type BadgeTone } from "./ui/badge";
 import { Button } from "./ui/button";
 import { DataTable, TBody, TD, TH, THead, TR } from "./ui/data-table";
 import { EmptyState } from "./ui/empty-state";
-import { Field, Input } from "./ui/field";
+import { Field, Input, Select } from "./ui/field";
 import { Notice } from "./notice";
 import { Panel } from "./ui/panel";
 
@@ -24,6 +24,7 @@ const STATUS: Record<string, { label: string; tone: BadgeTone }> = {
   unreached: { label: "未达标", tone: "danger" },
   reached: { label: "已达标", tone: "ok" },
   pardoned: { label: "已豁免", tone: "muted" },
+  voided: { label: "已作废", tone: "muted" },
 };
 
 const STATUS_FILTERS = [
@@ -32,6 +33,7 @@ const STATUS_FILTERS = [
   { value: "unreached", label: "未达标" },
   { value: "reached", label: "已达标" },
   { value: "pardoned", label: "已豁免" },
+  { value: "voided", label: "已作废" },
 ] as const;
 
 type PolicyDraft = {
@@ -41,6 +43,8 @@ type PolicyDraft = {
   min_download: number;
   seed_seconds: number;
   deadline_days: number;
+  requirement: "seed_time" | "ratio" | "either" | "both";
+  min_ratio: string;
   /** 豁免用户 id（输入框里存字符串，提交时才转数字） */
   exempt_user_ids: string;
   exempt_class_slugs: string[];
@@ -56,6 +60,8 @@ function toDraft(policy: HnrPolicy): PolicyDraft {
     min_download: policy.min_download,
     seed_seconds: policy.seed_seconds,
     deadline_days: policy.deadline_days,
+    requirement: policy.requirement,
+    min_ratio: String(policy.min_ratio),
     exempt_user_ids: policy.exempt_users.map((item) => String(item.id)).join(", "),
     exempt_class_slugs: policy.exempt_classes.map((item) => item.slug),
   };
@@ -75,6 +81,8 @@ export function HnrAdminPanel({
   sections,
   classes,
   canEditPolicy,
+  globalEnabled,
+  allowNewPolicies,
 }: {
   policies: HnrPoliciesResponse;
   initialObligations: HnrObligationsResponse;
@@ -82,8 +90,14 @@ export function HnrAdminPanel({
   classes: { slug: string; name: string; exemptHr: boolean }[];
   /** 没有 `staff.settings` 时只读展示，避免点出一个必然 403 的保存。 */
   canEditPolicy: boolean;
+  /** 全站总开关（站点设置里）。 */
+  globalEnabled: boolean;
+  /** 是否允许新建策略（站点设置里）。 */
+  allowNewPolicies: boolean;
 }) {
   const router = useRouter();
+
+  const allowNew = canEditPolicy && allowNewPolicies;
 
   /* ---------------- 策略 ---------------- */
 
@@ -106,6 +120,8 @@ export function HnrAdminPanel({
         min_download: 0,
         seed_seconds: 259_200,
         deadline_days: 14,
+        requirement: "seed_time",
+        min_ratio: "1",
         exempt_user_ids: "",
         exempt_class_slugs: [],
       };
@@ -140,6 +156,8 @@ export function HnrAdminPanel({
         min_download: Math.max(0, Math.floor(draft.min_download)),
         seed_seconds: Math.max(0, Math.floor(draft.seed_seconds)),
         deadline_days: Math.max(1, Math.floor(draft.deadline_days)),
+        requirement: draft.requirement,
+        min_ratio: Number(draft.min_ratio) || 0,
         exempt_user_ids: ids,
         exempt_class_slugs: draft.exempt_class_slugs,
       };
@@ -183,9 +201,10 @@ export function HnrAdminPanel({
       const section = sections.find((item) => item.slug === key);
       list.push({
         key,
-        sectionSlug: key,
-        title: section?.name ?? key,
-        isGlobal: false,
+        // 空 key 就是全局策略：必须传 null，空字符串会被后端当成"分区 ''"。
+        sectionSlug: key === "" ? null : key,
+        title: key === "" ? "全局策略" : (section?.name ?? key),
+        isGlobal: key === "",
         exemptUsers: [] as { id: number; username: string | null }[],
       });
     }
@@ -346,7 +365,7 @@ export function HnrAdminPanel({
   /* ---------------- 渲染 ---------------- */
 
   const total =
-    counts.inspecting + counts.unreached + counts.reached + counts.pardoned;
+    counts.inspecting + counts.unreached + counts.reached + counts.pardoned + counts.voided;
 
   return (
     <div className="grid gap-4">
@@ -359,6 +378,12 @@ export function HnrAdminPanel({
       >
         {policyError && <Notice tone="warn">{policyError}</Notice>}
         {policyNotice && <Notice tone="info">{policyNotice}</Notice>}
+
+        {!globalEnabled && (
+          <Notice tone="warn">
+            全站 H&amp;R 已关闭（站点设置 → H&amp;R）：不会产生新的义务，已有义务照常结算。
+          </Notice>
+        )}
 
         <div className="grid gap-4">
           {cards.map((card) => {
@@ -387,16 +412,16 @@ export function HnrAdminPanel({
                   )}
                 </div>
 
-                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
                   <Field label="启用" htmlFor={`hnr-enabled-${key || "global"}`}>
                     <label className="flex h-9 items-center gap-2 text-sm text-fg-1">
                       <input
-                        id={`hnr-enabled-${key || "global"}`}
-                        type="checkbox"
-                        className="size-4 accent-accent"
-                        checked={draft.enabled}
-                        disabled={!canEditPolicy}
-                        onChange={(event) => updateDraft(key, { enabled: event.target.checked })}
+            id={`hnr-enabled-${key || "global"}`}
+            type="checkbox"
+            className="size-4 "
+            checked={draft.enabled}
+            disabled={!canEditPolicy}
+            onChange={(event) => updateDraft(key, { enabled: event.target.checked })}
                       />
                       {draft.enabled ? "开启" : "关闭"}
                     </label>
@@ -440,11 +465,16 @@ export function HnrAdminPanel({
                   <Field
                     label="应做种小时数"
                     htmlFor={`hnr-seed-${key || "global"}`}
-                    hint={`约 ${formatDuration(draft.seed_seconds)}`}
+                    hint={
+                      draft.requirement === "ratio"
+                        ? "当前模式不看做种时长"
+                        : `约 ${formatDuration(draft.seed_seconds)}`
+                    }
                   >
                     <Input
                       id={`hnr-seed-${key || "global"}`}
-                      disabled={!canEditPolicy}
+                      // 与分享率框对称：模式不需要这个指标时禁用，避免让人以为填了有效。
+                      disabled={!canEditPolicy || draft.requirement === "ratio"}
                       type="number"
                       min={0}
                       value={Math.round(draft.seed_seconds / 3600)}
@@ -470,6 +500,48 @@ export function HnrAdminPanel({
                       }
                     />
                   </Field>
+
+                  <Field
+                    label="达标条件"
+                    htmlFor={`hnr-requirement-${key || "global"}`}
+                    hint="两个指标如何组合才算达标"
+                  >
+                    <Select
+                      id={`hnr-requirement-${key || "global"}`}
+                      disabled={!canEditPolicy}
+                      value={draft.requirement}
+                      onChange={(event) =>
+                        updateDraft(key, {
+                          requirement: event.target.value as PolicyDraft["requirement"],
+                        })
+                      }
+                    >
+                      <option value="seed_time">只做种时长</option>
+                      <option value="ratio">只分享率</option>
+                      <option value="either">任一满足即可</option>
+                      <option value="both">两者都要满足</option>
+                    </Select>
+                  </Field>
+
+                  <Field
+                    label="分享率门槛"
+                    htmlFor={`hnr-ratio-${key || "global"}`}
+                    hint={
+                      draft.requirement === "seed_time"
+                        ? "当前模式不看分享率"
+                        : "按这颗种子的累计上传/下载计算，不是全站分享率"
+                    }
+                  >
+                    <Input
+                      id={`hnr-ratio-${key || "global"}`}
+                      disabled={!canEditPolicy || draft.requirement === "seed_time"}
+                      type="number"
+                      min={0}
+                      step={0.1}
+                      value={draft.min_ratio}
+                      onChange={(event) => updateDraft(key, { min_ratio: event.target.value })}
+                    />
+                  </Field>
                 </div>
 
                 {/* 豁免名单：命中任一即不产生新义务（已有义务不受影响）。 */}
@@ -488,11 +560,11 @@ export function HnrAdminPanel({
                             title={item.exemptHr ? "该等级已在等级设置里勾了「免 H&R」" : undefined}
                           >
                             <input
-                              type="checkbox"
-                              className="size-3.5 accent-accent"
-                              checked={checked}
-                              disabled={!canEditPolicy}
-                              onChange={(event) =>
+               type="checkbox"
+               className="size-3.5 "
+               checked={checked}
+               disabled={!canEditPolicy}
+               onChange={(event) =>
                                 updateDraft(key, {
                                   exempt_class_slugs: event.target.checked
                                     ? [...draft.exempt_class_slugs, item.slug]
@@ -521,7 +593,7 @@ export function HnrAdminPanel({
                       onChange={(event) => updateDraft(key, { exempt_user_ids: event.target.value })}
                     />
                     {card.exemptUsers.length > 0 && (
-                      <p className="text-[11.5px] leading-4 text-fg-2">
+                      <p className="text-xs leading-4 text-fg-2">
                         当前：
                         {card.exemptUsers
                           .map((item) => `${String(item.id)} ${item.username ?? "(已删除)"}`)
@@ -533,6 +605,40 @@ export function HnrAdminPanel({
               </div>
             );
           })}
+
+          {allowNew && !drafts[""] && (
+            <div className="rounded-md border border-dashed border-line-strong bg-surface-1 p-4">
+              <p className="mb-2 text-xs text-fg-2">
+                {cards.length === 0
+                  ? "还没有任何 H&R 策略，因此不会产生 H&R 记录。"
+                  : "分区策略存在时，全局策略仍会作为其他分区的兜底。"}
+              </p>
+              <Button
+                type="button"
+                variant="default"
+                disabled={policySaving !== null}
+                onClick={() =>
+                  setDrafts((previous) => ({
+                    ...previous,
+                    "": {
+                      id: 0,
+                      enabled: true,
+                      include_rate: 100,
+                      min_download: 0,
+                      seed_seconds: 259_200,
+                      deadline_days: 14,
+                      requirement: "seed_time",
+                      min_ratio: "1",
+                      exempt_user_ids: "",
+                      exempt_class_slugs: [],
+                    },
+                  }))
+                }
+              >
+                + 添加全局策略
+              </Button>
+            </div>
+          )}
 
           {canEditPolicy && sectionOptions.length > 0 && (
             <div className="rounded-md border border-dashed border-line-strong bg-surface-1 p-4">
@@ -556,6 +662,8 @@ export function HnrAdminPanel({
                           exempt_class_slugs: [],
                           seed_seconds: drafts[""]?.seed_seconds ?? 259_200,
                           deadline_days: drafts[""]?.deadline_days ?? 14,
+                          requirement: drafts[""]?.requirement ?? "seed_time",
+                          min_ratio: drafts[""]?.min_ratio ?? "1",
                         },
                       }));
                     }}
@@ -571,7 +679,7 @@ export function HnrAdminPanel({
 
       <Panel
         title="H&R 义务"
-        description={`共 ${String(total)} 条：考察中 ${String(counts.inspecting)}、未达标 ${String(counts.unreached)}、已达标 ${String(counts.reached)}、已豁免 ${String(counts.pardoned)}`}
+        description={`共 ${String(total)} 条：考察中 ${String(counts.inspecting)}、未达标 ${String(counts.unreached)}、已达标 ${String(counts.reached)}、已豁免 ${String(counts.pardoned)}、已作废 ${String(counts.voided)}`}
         right={
           <Button type="button" variant="default" disabled={acting} onClick={() => void settle()}>
             立即结算
@@ -678,10 +786,10 @@ export function HnrAdminPanel({
                   <TH className="w-10">
                     {selectable.length > 0 && (
                       <input
-                        type="checkbox"
-                        className="size-4 accent-accent"
-                        aria-label="全选可豁免记录"
-                        checked={selected.size > 0 && selected.size === selectable.length}
+            type="checkbox"
+            className="size-4 "
+            aria-label="全选可豁免记录"
+            checked={selected.size > 0 && selected.size === selectable.length}
                         onChange={toggleAll}
                       />
                     )}
@@ -708,11 +816,11 @@ export function HnrAdminPanel({
                       <TD>
                         {(canPardon || canRevoke) && (
                           <input
-                            type="checkbox"
-                            className="size-4 accent-accent"
-                            aria-label={`选择 ${item.username} 的 ${item.torrent_name}`}
-                            checked={selected.has(item.id)}
-                            onChange={() => toggle(item.id)}
+              type="checkbox"
+              className="size-4 "
+              aria-label={`选择 ${item.username} 的 ${item.torrent_name}`}
+              checked={selected.has(item.id)}
+              onChange={() => toggle(item.id)}
                           />
                         )}
                       </TD>
@@ -726,7 +834,7 @@ export function HnrAdminPanel({
                       <TD>
                         <Badge tone={state.tone}>{state.label}</Badge>
                         {item.pardon_reason && (
-                          <div className="mt-1 text-[11px] text-fg-2" title={item.pardon_reason}>
+                          <div className="mt-1 text-2xs text-fg-2" title={item.pardon_reason}>
                             {item.pardoned_by_name ?? "站务"}：{item.pardon_reason}
                           </div>
                         )}
