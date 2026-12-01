@@ -47,7 +47,7 @@ export function SignupForm({
     if (!showForm) {
       return (
         <>
-          <h1 className="text-2xl font-semibold tracking-[-0.02em]">注册</h1>
+          <h1 className="text-2xl font-semibold">注册</h1>
           <Markdown className="mt-1.5 text-sm">{registration.closed_message}</Markdown>
           <p className="mt-4 text-sm text-fg-2">
             已有账号？{" "}
@@ -113,7 +113,7 @@ export function SignupForm({
   if (awaiting) {
     return (
       <>
-        <h1 className="text-2xl font-semibold tracking-[-0.02em]">注册已提交</h1>
+        <h1 className="text-2xl font-semibold">注册已提交</h1>
         <p className="mt-1.5 text-sm text-fg-1">{awaiting.message}</p>
 
         <Notice tone="info" className="mt-6">
@@ -138,7 +138,7 @@ export function SignupForm({
 
   return (
     <>
-      <h1 className="text-2xl font-semibold tracking-[-0.02em]">注册</h1>
+      <h1 className="text-2xl font-semibold">注册</h1>
       <p className="mt-1.5 text-sm text-fg-1">
         {registration?.open
           ? "当前开放注册；填写邀请码可以绑定邀请人。"
@@ -243,7 +243,7 @@ export function SignupForm({
             type="checkbox"
             checked={rulesAccepted}
             onChange={(event) => setRulesAccepted(event.target.checked)}
-            className="mt-0.5 size-[15px] accent-accent"
+            className="mt-0.5 size-4 accent-accent"
           />
           <span>我已阅读并同意站点规则（含 H&amp;R 与分享率要求）</span>
         </label>

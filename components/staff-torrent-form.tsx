@@ -167,22 +167,22 @@ export function StaffTorrentForm({
       <Panel title="基本信息" description="标题、状态与统计数据；统计数据来自 Tracker，不可手改">
         <dl className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm sm:grid-cols-4">
           <div>
-            <dt className="text-2xs tracking-[0.06em] text-fg-2 uppercase">infohash</dt>
+            <dt className="text-2xs text-fg-2 uppercase">infohash</dt>
             <dd className="mt-0.5 font-mono text-2xs break-all text-fg-1">{torrent.info_hash}</dd>
           </div>
           <div>
-            <dt className="text-2xs tracking-[0.06em] text-fg-2 uppercase">发布者</dt>
+            <dt className="text-2xs text-fg-2 uppercase">发布者</dt>
             <dd className="mt-0.5 text-fg-1">{torrent.uploader?.name ?? "—"}</dd>
           </div>
           <div>
-            <dt className="text-2xs tracking-[0.06em] text-fg-2 uppercase">做种 / 下载 / 完成</dt>
+            <dt className="text-2xs text-fg-2 uppercase">做种 / 下载 / 完成</dt>
             <dd className="mt-0.5 font-mono text-xs text-fg-1">
               {formatNumber(torrent.seeders)} / {formatNumber(torrent.leechers)} /{" "}
               {formatNumber(torrent.completed)}
             </dd>
           </div>
           <div>
-            <dt className="text-2xs tracking-[0.06em] text-fg-2 uppercase">体积 / 发布</dt>
+            <dt className="text-2xs text-fg-2 uppercase">体积 / 发布</dt>
             <dd className="mt-0.5 text-fg-1">
               {formatBytes(torrent.size)}
               <span className="text-fg-2"> · {formatRelativeTime(torrent.created_at)}</span>
@@ -245,7 +245,7 @@ export function StaffTorrentForm({
             </Field>
 
             <Field label="零魔种子" htmlFor="staff-torrent-zero-bonus" hint="做种魔力权重 0.2">
-              <label className="flex h-10 items-center gap-2 text-sm md:h-[34px]">
+              <label className="flex h-10 items-center gap-2 text-sm md:h-(--control-h-md)">
                 <input
                   id="staff-torrent-zero-bonus"
                   type="checkbox"
@@ -389,7 +389,7 @@ export function StaffTorrentForm({
                   : "当前账号没有匿名发布权限"
               }
             >
-              <label className="flex h-10 items-center gap-2 text-sm md:h-[34px]">
+              <label className="flex h-10 items-center gap-2 text-sm md:h-(--control-h-md)">
                 <input
                   id="staff-torrent-anonymous"
                   type="checkbox"

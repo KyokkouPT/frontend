@@ -38,7 +38,7 @@ export function TorrentRow({ torrent, canDownload = false }: { torrent: TorrentS
         <div className="flex min-w-0 items-center gap-2">
           <Link
             href={`/t/${String(torrent.id)}`}
-            className="truncate text-[13.5px] leading-5 font-semibold tracking-[-0.005em] hover:text-accent"
+            className="truncate text-sm leading-5 font-semibold hover:text-accent"
           >
             {torrent.name}
           </Link>
@@ -46,7 +46,7 @@ export function TorrentRow({ torrent, canDownload = false }: { torrent: TorrentS
           {torrent.dead && (
             <span
               title="长期无做种"
-              className="inline-flex shrink-0 items-center rounded-sm border border-line-strong bg-surface-2 px-1 py-px text-[10px] leading-4 font-semibold tracking-[0.04em] text-fg-2"
+              className="inline-flex shrink-0 items-center rounded-sm border border-line-strong bg-surface-2 px-1 py-px text-2xs leading-4 font-semibold text-fg-2"
             >
               死种
             </span>
@@ -54,7 +54,7 @@ export function TorrentRow({ torrent, canDownload = false }: { torrent: TorrentS
           {torrent.hot && (
             <span
               title="热门"
-              className="inline-flex shrink-0 items-center rounded-sm border border-warn/45 bg-warn/12 px-1 py-px text-[10px] leading-4 font-semibold tracking-[0.04em] text-warn"
+              className="inline-flex shrink-0 items-center rounded-sm border border-warn/45 bg-warn/12 px-1 py-px text-2xs leading-4 font-semibold text-warn"
             >
               热门
             </span>
@@ -64,7 +64,7 @@ export function TorrentRow({ torrent, canDownload = false }: { torrent: TorrentS
               title={torrent.pin_note ?? "站务置顶"}
               className={cn(
                 "inline-flex shrink-0 items-center gap-0.5 rounded-sm border px-1 py-px",
-                "text-[10px] leading-4 font-semibold tracking-[0.04em]",
+                "text-2xs leading-4 font-semibold",
                 torrent.pin_level === 2
                   ? "border-warn/45 bg-warn/12 text-warn"
                   : "border-accent/40 bg-accent/10 text-accent",
@@ -89,7 +89,7 @@ export function TorrentRow({ torrent, canDownload = false }: { torrent: TorrentS
 
         <div className="mt-0.5 line-clamp-1 text-xs leading-4 text-fg-1">{specs.join(" · ")}</div>
 
-        <div className="flex flex-wrap items-center gap-2 text-[11.5px] leading-[15px] text-fg-2">
+        <div className="flex flex-wrap items-center gap-2 text-xs leading-[15px] text-fg-2">
           {torrent.uploader ? (
             <span className="flex items-center gap-1.5 text-fg-1">
               <Avatar
@@ -124,7 +124,7 @@ export function TorrentRow({ torrent, canDownload = false }: { torrent: TorrentS
 
       <div className="hidden text-right font-mono text-sm leading-none font-medium text-fg-0 sm:block">
         <span className="whitespace-nowrap">{formatBytes(torrent.size)}</span>
-        <small className="mt-0.5 block font-mono text-[10.5px] leading-4 font-normal text-fg-2">
+        <small className="mt-0.5 block font-mono text-2xs leading-4 font-normal text-fg-2">
           {torrent.files_count} 个文件
         </small>
       </div>
@@ -134,7 +134,7 @@ export function TorrentRow({ torrent, canDownload = false }: { torrent: TorrentS
           href={actionHref}
           label={canDownload ? `下载种子 ${torrent.name}` : "登录后下载"}
           enabled={canDownload}
-          className="grid size-11 place-items-center rounded-sm text-fg-2 transition-colors hover:bg-accent/12 hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent md:size-[34px]"
+          className="grid size-11 place-items-center rounded-sm text-fg-2 transition-colors hover:bg-accent/12 hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent md:size-(--control-h-md)"
         >
           {canDownload ? <Download className="size-4" /> : <LogIn className="size-4" />}
         </DownloadLink>

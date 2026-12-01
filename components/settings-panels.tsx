@@ -344,7 +344,7 @@ export function PreferencesPanel({ initial }: { initial: PreferencesResponse }) 
                 onChange={(event) =>
                   setValues((previous) => ({ ...previous, [item.key]: event.target.checked }))
                 }
-                className="mt-0.5 size-[15px] accent-accent"
+                className="mt-0.5 size-4 accent-accent"
               />
               <span>
                 <b className="font-medium">{item.label}</b>

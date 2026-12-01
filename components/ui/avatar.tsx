@@ -15,7 +15,7 @@ export function Avatar({
   size?: "sm" | "md" | "lg";
   className?: string;
 }) {
-  const dim = size === "sm" ? "size-6 text-[11px]" : size === "lg" ? "size-11 text-base" : "size-8 text-sm";
+  const dim = size === "sm" ? "size-6 text-2xs" : size === "lg" ? "size-11 text-base" : "size-8 text-sm";
   return (
     <span
       aria-hidden

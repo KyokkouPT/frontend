@@ -243,7 +243,7 @@ export function PromoPolicyPanel({ initial }: { initial: PromoPolicyResponse }) 
       <Panel title="自动促销" description="随机促销在上传时抽取一次并固定；大种子按体积自动标记">
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="随机促销" htmlFor="promo-random-enabled" hint="只影响新上传的种子，不改已有种子">
-            <label className="flex h-10 items-center gap-2 text-sm md:h-[34px]">
+            <label className="flex h-10 items-center gap-2 text-sm md:h-(--control-h-md)">
               <input
                 id="promo-random-enabled"
                 type="checkbox"

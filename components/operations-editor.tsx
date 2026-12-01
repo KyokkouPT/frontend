@@ -59,7 +59,7 @@ export function OperationsEditor({ initial }: { initial: StaffOperationsSettings
               type="checkbox"
               checked={settings.economy.bonus_enabled}
               onChange={(event) => patchEconomy({ bonus_enabled: event.target.checked })}
-              className="size-[15px] accent-accent"
+              className="size-4 accent-accent"
             />
             启用魔力值
           </label>
@@ -68,7 +68,7 @@ export function OperationsEditor({ initial }: { initial: StaffOperationsSettings
               type="checkbox"
               checked={settings.economy.exchange_enabled}
               onChange={(event) => patchEconomy({ exchange_enabled: event.target.checked })}
-              className="size-[15px] accent-accent"
+              className="size-4 accent-accent"
             />
             启用兑换
           </label>

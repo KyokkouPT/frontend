@@ -28,8 +28,8 @@ export function RatioRing({ value, ratio = 0.62 }: { value: string; ratio?: numb
         />
       </svg>
       <div className="absolute inset-0 grid place-content-center gap-0.5 text-center">
-        <b className="font-mono text-xl leading-none font-semibold tracking-[-0.02em]">{value}</b>
-        <span className="text-[10px] tracking-[0.06em] text-fg-2 uppercase">分享率</span>
+        <b className="font-mono text-xl leading-none font-semibold">{value}</b>
+        <span className="text-2xs text-fg-2 uppercase">分享率</span>
       </div>
     </div>
   );

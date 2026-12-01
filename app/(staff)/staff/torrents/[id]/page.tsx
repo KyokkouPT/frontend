@@ -61,7 +61,7 @@ export default async function StaffTorrentEditPage({
         actions={
           <Link
             href="/staff/torrents"
-            className="inline-flex h-[34px] items-center rounded-sm border border-line bg-surface-1 px-3 text-xs text-fg-1 transition-colors hover:border-line-strong hover:bg-surface-2 hover:text-fg-0"
+            className="inline-flex h-(--control-h-md) items-center rounded-sm border border-line bg-surface-1 px-3 text-xs text-fg-1 transition-colors hover:border-line-strong hover:bg-surface-2 hover:text-fg-0"
           >
             ← 返回列表
           </Link>

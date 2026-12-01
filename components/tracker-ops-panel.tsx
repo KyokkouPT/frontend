@@ -203,7 +203,7 @@ export function TrackerOpsPanel({
         >
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label="启用日志" htmlFor="tracker-log-enabled" hint="开启后每次 announce 都会写一行">
-              <label className="flex h-10 items-center gap-2 text-sm md:h-[34px]">
+              <label className="flex h-10 items-center gap-2 text-sm md:h-(--control-h-md)">
                 <input
                   id="tracker-log-enabled"
                   type="checkbox"
@@ -243,7 +243,7 @@ export function TrackerOpsPanel({
         >
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label="启用清理" htmlFor="tracker-dead-enabled">
-              <label className="flex h-10 items-center gap-2 text-sm md:h-[34px]">
+              <label className="flex h-10 items-center gap-2 text-sm md:h-(--control-h-md)">
                 <input
                   id="tracker-dead-enabled"
                   type="checkbox"

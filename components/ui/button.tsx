@@ -9,7 +9,7 @@ export type ButtonSize = "sm" | "md" | "lg" | "icon";
  *
  * baseline-ui / 审计修正点：
  *   - 尺寸走 size prop，不再允许从外面打 h-* 覆盖（Tailwind 产物里 h-10 恒胜，
- *     覆盖会静默失效；且 md:h-[34px] 属于不同断点变体，twMerge 也不会清）
+ *     覆盖会静默失效；且 md:h-(--control-h-md) 属于不同断点变体，twMerge 也不会清）
  *   - 危险操作走 variant="danger"，不再靠 className 覆盖 border/text
  *   - 主色 hover 用 --color-accent-hover，不用 brightness()：
  *     brightness 会把 accent-ink（深色字）一起提亮，看起来像发光而不是变色；

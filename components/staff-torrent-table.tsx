@@ -246,14 +246,14 @@ export function StaffTorrentTable({
               onChange={(event) => setQueryDraft(event.target.value)}
             />
           </Field>
-          <Button type="submit" variant="primary" className="h-10 md:h-[34px]" disabled={pending}>
+          <Button type="submit" variant="primary" className="h-10 md:h-(--control-h-md)" disabled={pending}>
             搜索
           </Button>
           {hasFilters && (
             <Button
               type="button"
               variant="default"
-              className="h-10 md:h-[34px]"
+              className="h-10 md:h-(--control-h-md)"
               disabled={pending}
               onClick={() => {
                 setQueryDraft("");

@@ -43,7 +43,7 @@ export function SectionNav({
           >
             {item.label}
             {item.badge && (
-              <span className="ml-1.5 rounded-[4px] bg-surface-2 px-1 py-0.5 font-mono text-2xs text-fg-2">
+              <span className="ml-1.5 rounded-xs bg-surface-2 px-1 py-0.5 font-mono text-2xs text-fg-2">
                 {item.badge}
               </span>
             )}

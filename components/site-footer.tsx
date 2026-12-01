@@ -30,7 +30,7 @@ export function SiteFooter({
   if (variant === "compact") {
     return (
       <footer className="border-t border-line px-4 py-4 md:px-6">
-        <div className="mx-auto flex w-full max-w-[1440px] flex-wrap items-center gap-x-3 gap-y-1 text-2xs text-fg-2">
+        <div className="mx-auto flex w-full max-w-(--container-shell) flex-wrap items-center gap-x-3 gap-y-1 text-2xs text-fg-2">
           <span>{footer?.copyright ?? `© ${String(new Date().getFullYear())} ${name}`}</span>
           {footer?.icp && (
             <>
@@ -46,12 +46,12 @@ export function SiteFooter({
 
   return (
     <footer className="mt-10 border-t border-line">
-      <div className="mx-auto w-full max-w-[1440px] px-4 py-8 md:px-6">
+      <div className="mx-auto w-full max-w-(--container-shell) px-4 py-8 md:px-6">
         <div className="grid gap-8 lg:grid-cols-[minmax(0,1.5fr)_repeat(2,minmax(0,1fr))]">
           <div className="grid content-start gap-3">
             <Link href="/" className="flex w-fit items-center gap-2" aria-label={`${name} 首页`}>
               <BrandMark size={24} />
-              <span className="text-base font-semibold tracking-[-0.01em]">{name}</span>
+              <span className="text-base font-semibold">{name}</span>
             </Link>
             <p className="max-w-[300px] text-xs leading-relaxed text-fg-2">
               {site?.tagline ?? "私有种子站引擎"}
@@ -100,11 +100,11 @@ export function SiteFooter({
 function FooterNav({ title, links }: { title: string; links: { href: string; label: string }[] }) {
   return (
     <nav aria-label={title} className="grid content-start gap-2">
-      <p className="text-2xs font-semibold tracking-[0.08em] text-fg-2 uppercase">{title}</p>
+      <p className="text-2xs font-semibold text-fg-2 uppercase">{title}</p>
       <ul className="grid gap-1.5">
         {links.map((link) => (
           <li key={`${title}-${link.href}`}>
-            <Link href={link.href} className="text-[13px] text-fg-1 transition-colors hover:text-accent">
+            <Link href={link.href} className="text-sm text-fg-1 transition-colors hover:text-accent">
               {link.label}
             </Link>
           </li>

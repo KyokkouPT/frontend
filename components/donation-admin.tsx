@@ -222,7 +222,7 @@ export function DonationAdmin({
         >
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label="启用捐赠" htmlFor="donation-enabled">
-              <label className="flex h-10 items-center gap-2 text-sm md:h-[34px]">
+              <label className="flex h-10 items-center gap-2 text-sm md:h-(--control-h-md)">
                 <input
                   id="donation-enabled"
                   type="checkbox"
@@ -297,7 +297,7 @@ export function DonationAdmin({
               htmlFor="donation-auto-grant"
               hint="关闭时需人工在记录里单独授予；退款后更容易回收"
             >
-              <label className="flex h-10 items-center gap-2 text-sm md:h-[34px]">
+              <label className="flex h-10 items-center gap-2 text-sm md:h-(--control-h-md)">
                 <input
                   id="donation-auto-grant"
                   type="checkbox"

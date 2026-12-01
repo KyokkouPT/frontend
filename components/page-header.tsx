@@ -40,10 +40,10 @@ export function PageHeader({
     <div className="mt-3 mb-6 border-b border-line">
       <div className="flex flex-wrap items-end gap-4 pb-4">
         <div className="min-w-0">
-          <h1 className="flex items-baseline gap-3 text-2xl font-semibold tracking-[-0.02em]">
+          <h1 className="flex items-baseline gap-3 text-2xl font-semibold">
             {title}
             {count && (
-              <span className="font-mono text-sm font-medium tracking-normal text-fg-2">{count}</span>
+              <span className="font-mono text-sm font-medium text-fg-2">{count}</span>
             )}
           </h1>
           {description && <p className="mt-0.5 text-sm text-fg-1">{description}</p>}

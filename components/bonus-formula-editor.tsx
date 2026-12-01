@@ -187,7 +187,7 @@ export function BonusFormulaPanel({
                   套用
                 </Button>
               </div>
-              <p className="text-[11.5px] leading-4 text-fg-2">
+              <p className="text-xs leading-4 text-fg-2">
                 {presets.find((item) => item.key === presetKey)?.description ?? ""}
               </p>
             </div>

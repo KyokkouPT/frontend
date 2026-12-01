@@ -389,7 +389,7 @@ export function StaffAssessmentEditor({
                 type="checkbox"
                 checked={allowConcurrent}
                 onChange={(event) => setAllowConcurrent(event.target.checked)}
-                className="size-[15px] accent-accent"
+                className="size-4 accent-accent"
               />
               允许同一模板重复参与
             </label>
@@ -398,7 +398,7 @@ export function StaffAssessmentEditor({
                 type="checkbox"
                 checked={autoAssign}
                 onChange={(event) => setAutoAssign(event.target.checked)}
-                className="size-[15px] accent-accent"
+                className="size-4 accent-accent"
               />
               自动发现（仅考核，每分钟扫描新用户）
             </label>
@@ -503,7 +503,7 @@ export function StaffAssessmentEditor({
                           : previous.filter((slug) => slug !== item.slug),
                       )
                     }
-                    className="size-[14px] accent-accent"
+                    className="size-4 accent-accent"
                   />
                   {item.name}
                 </label>
@@ -641,7 +641,7 @@ export function StaffAssessmentEditor({
                 type="checkbox"
                 checked={penaltyBan}
                 onChange={(event) => setPenaltyBan(event.target.checked)}
-                className="size-[15px] accent-accent"
+                className="size-4 accent-accent"
               />
               失败封禁
             </label>

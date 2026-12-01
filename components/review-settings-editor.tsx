@@ -54,7 +54,7 @@ export function ReviewSettingsEditor({ initial }: { initial: StaffReviewSettings
                 auto_approve_trusted: event.target.checked,
               }))
             }
-            className="size-[15px] accent-accent"
+            className="size-4 accent-accent"
           />
           信任用户自动通过
         </label>

@@ -325,7 +325,7 @@ export function StaffMessageComposer({ classes }: { classes: StaffMessageOptions
                           : previous.filter((slug) => slug !== item.slug),
                       )
                     }
-                    className="size-[14px] accent-accent"
+                    className="size-4 accent-accent"
                   />
                   {item.name}（{item.slug}）
                 </label>

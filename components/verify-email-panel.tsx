@@ -35,7 +35,7 @@ export function VerifyEmailPanel({ token }: { token: string }) {
   if (state === "ready") {
     return (
       <>
-        <h1 className="text-2xl font-semibold tracking-[-0.02em]">确认验证邮箱</h1>
+        <h1 className="text-2xl font-semibold">确认验证邮箱</h1>
         <p className="mt-1.5 text-sm text-fg-1">点击下方按钮完成验证。仅打开此页面不会使用验证链接。</p>
         <Button variant="primary" size="lg" className="mt-6 w-full" onClick={() => void verify()}>
           确认验证邮箱
@@ -69,7 +69,7 @@ export function VerifyEmailPanel({ token }: { token: string }) {
   if (state === "verifying") {
     return (
       <>
-        <h1 className="text-2xl font-semibold tracking-[-0.02em]">正在验证邮箱</h1>
+        <h1 className="text-2xl font-semibold">正在验证邮箱</h1>
         <p className="mt-1.5 text-sm text-fg-1">请稍候，正在校验验证链接…</p>
       </>
     );
@@ -78,7 +78,7 @@ export function VerifyEmailPanel({ token }: { token: string }) {
   if (state === "ok") {
     return (
       <>
-        <h1 className="text-2xl font-semibold tracking-[-0.02em]">邮箱验证成功</h1>
+        <h1 className="text-2xl font-semibold">邮箱验证成功</h1>
         <Notice tone="info" className="mt-6">
           账号 {username} 的邮箱已验证，现在可以登录了。
         </Notice>
@@ -94,7 +94,7 @@ export function VerifyEmailPanel({ token }: { token: string }) {
 
   return (
     <>
-      <h1 className="text-2xl font-semibold tracking-[-0.02em]">验证链接无效</h1>
+      <h1 className="text-2xl font-semibold">验证链接无效</h1>
       <p className="mt-1.5 text-sm text-fg-1">
         链接可能已过期或已被使用。可以重新发送一封验证邮件。
       </p>

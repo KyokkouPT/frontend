@@ -117,7 +117,7 @@ export function CheckinPolicyPanel({ initial }: { initial: CheckinPolicyResponse
       <Panel title="基础奖励" description="按连续天数递增；断签后从首日重新计算">
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="启用签到" htmlFor="checkin-enabled">
-            <label className="flex h-10 items-center gap-2 text-sm md:h-[34px]">
+            <label className="flex h-10 items-center gap-2 text-sm md:h-(--control-h-md)">
               <input
                 id="checkin-enabled"
                 type="checkbox"
@@ -133,7 +133,7 @@ export function CheckinPolicyPanel({ initial }: { initial: CheckinPolicyResponse
               id="checkin-timezone"
               value={String(policy.timezone_offset_minutes)}
               onChange={(event) => update({ timezone_offset_minutes: Number(event.target.value) })}
-              className="h-10 w-full cursor-pointer rounded-sm border border-line bg-surface-0 px-3 text-sm text-fg-0 md:h-[34px]"
+              className="h-10 w-full cursor-pointer rounded-sm border border-line bg-surface-0 px-3 text-sm text-fg-0 md:h-(--control-h-md)"
             >
               {OFFSET_PRESETS.map((preset) => (
                 <option key={preset.value} value={preset.value}>

@@ -236,7 +236,7 @@ export function BrowseExplorer({
               onChange={(event) => setQueryDraft(event.target.value)}
             />
           </Field>
-          <Button type="submit" variant="primary" className="h-10 md:h-[34px]" disabled={pending}>
+          <Button type="submit" variant="primary" className="h-10 md:h-(--control-h-md)" disabled={pending}>
             搜索
           </Button>
         </form>

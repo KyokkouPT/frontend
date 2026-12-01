@@ -65,7 +65,7 @@ export function LoginForm({
 
   return (
     <>
-      <h1 className="text-2xl font-semibold tracking-[-0.02em]">登录</h1>
+      <h1 className="text-2xl font-semibold">登录</h1>
       <p className="mt-1.5 text-sm text-fg-1">
         使用站点账号登录。启用两步验证后还需要输入动态验证码。
       </p>

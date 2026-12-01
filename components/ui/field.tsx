@@ -16,7 +16,7 @@ import { cn } from "@/lib/cn";
  *   - 焦点环来自 globals.css 的全局 :focus-visible，这里不写 focus:outline-none
  *     （那会取消焦点环却没有补偿，键盘用户看不到焦点）
  *   - 高度走 --control-h token，不再写死两套高度
- *   - 不再使用任意像素字号（text-[11.5px] 会绕过 @theme 且丢失行高）
+ *   - 不再使用任意像素字号（text-xs 会绕过 @theme 且丢失行高）
  */
 const CONTROL =
   "w-full rounded-sm border border-line bg-surface-0 text-fg-0 placeholder:text-fg-2 " +

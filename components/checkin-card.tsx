@@ -87,7 +87,7 @@ export function CheckinCard({ initial }: { initial: CheckinStatus }) {
       </div>
 
       <div className="mt-4 grid gap-2">
-        <p className="text-2xs tracking-[0.06em] text-fg-2 uppercase">最近 30 天</p>
+        <p className="text-2xs text-fg-2 uppercase">最近 30 天</p>
         <div className="flex flex-wrap gap-1">
           {buildRecentDays(status).map((day) => {
             const checked = checkedDays.has(day);
@@ -96,7 +96,7 @@ export function CheckinCard({ initial }: { initial: CheckinStatus }) {
                 key={day}
                 title={day}
                 className={cn(
-                  "grid size-6 place-items-center rounded-[4px] text-[10px] font-mono",
+                  "grid size-6 place-items-center rounded-xs text-2xs font-mono",
                   checked
                     ? "bg-accent/18 text-accent"
                     : "border border-line bg-surface-2 text-fg-2",

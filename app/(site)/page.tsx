@@ -63,7 +63,7 @@ export default async function HomePage() {
     <>
       <div className="mb-6 flex flex-wrap items-end gap-4">
         <div className="min-w-0">
-          <h1 className="text-2xl font-semibold tracking-[-0.02em]">
+          <h1 className="text-2xl font-semibold">
             {me ? `欢迎回来，${me.username}` : `欢迎来到 ${site?.name ?? "KyokkouPT"}`}
           </h1>
           <p className="mt-0.5 text-sm text-fg-1">
@@ -238,7 +238,7 @@ export default async function HomePage() {
                       <li key={promo.id} className="grid gap-1">
                         <div className="flex items-center gap-2">
                           <PromoBadge promo={normalizePromo(promo.promo)} />
-                          <b className="min-w-0 truncate text-[13px] font-medium">{promo.name}</b>
+                          <b className="min-w-0 truncate text-sm font-medium">{promo.name}</b>
                         </div>
                         <p className="text-2xs text-fg-2">{promo.scope}</p>
                         <p className="text-2xs text-fg-2">

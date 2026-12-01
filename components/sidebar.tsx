@@ -27,7 +27,7 @@ function NavRow({ item, pathname }: { item: NavItem; pathname: string }) {
       <Icon className="size-4 shrink-0 opacity-85" />
       <span className="hidden xl:inline">{item.label}</span>
       {item.badge && (
-        <span className="ml-auto hidden rounded-[4px] bg-surface-2 px-1.5 py-0.5 font-mono text-2xs text-fg-2 xl:inline">
+        <span className="ml-auto hidden rounded-xs bg-surface-2 px-1.5 py-0.5 font-mono text-2xs text-fg-2 xl:inline">
           {item.badge}
         </span>
       )}
@@ -50,7 +50,7 @@ export function Sidebar() {
           aria-label={group.label ?? "站点"}
         >
           {group.label && (
-            <p className="px-3 pb-2 text-2xs font-semibold tracking-[0.08em] text-fg-2 uppercase max-xl:hidden">
+            <p className="px-3 pb-2 text-2xs font-semibold text-fg-2 uppercase max-xl:hidden">
               {group.label}
             </p>
           )}
@@ -61,7 +61,7 @@ export function Sidebar() {
       ))}
 
       <div className="mt-auto hidden rounded-md border border-line bg-surface-1 px-3 py-3 xl:block">
-        <p className="text-2xs font-semibold tracking-[0.08em] text-fg-2 uppercase">版本</p>
+        <p className="text-2xs font-semibold text-fg-2 uppercase">版本</p>
         <p className="mt-1 font-mono text-xs text-fg-1">{bootstrap?.site.version ?? "—"}</p>
         {bootstrap?.counts && bootstrap.counts.pending_review > 0 && (
           <p className="mt-2 text-2xs text-warn">待审种子 {bootstrap.counts.pending_review}</p>

@@ -46,7 +46,7 @@ export function MobileTabBar() {
                   />
                 )}
                 <Icon className="size-5" />
-                <span className={cn("text-[10px] leading-none", active && "font-semibold")}>
+                <span className={cn("text-2xs leading-none", active && "font-semibold")}>
                   {tab.label}
                 </span>
               </Link>
@@ -62,7 +62,7 @@ export function MobileTabBar() {
             className="flex h-14 w-full flex-col items-center justify-center gap-1 text-fg-2 transition-colors hover:text-fg-0"
           >
             <Menu className="size-5" />
-            <span className="text-[10px] leading-none">更多</span>
+            <span className="text-2xs leading-none">更多</span>
           </button>
         </li>
       </ul>

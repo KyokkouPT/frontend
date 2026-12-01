@@ -27,12 +27,12 @@ export function Notice({
   return (
     <div
       className={cn(
-        "grid grid-cols-[16px_minmax(0,1fr)] gap-2 rounded-sm border border-l-[3px] p-3 text-[12.5px] leading-normal",
+        "grid grid-cols-[16px_minmax(0,1fr)] gap-2 rounded-sm border border-l-[3px] p-3 text-xs leading-normal",
         box,
         className,
       )}
     >
-      <Icon className="mt-0.5 size-[15px]" />
+      <Icon className="mt-0.5 size-4" />
       <div>{children}</div>
     </div>
   );

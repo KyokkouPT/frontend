@@ -32,7 +32,7 @@ export function AuthShell({ site, children }: { site: SiteIdentity | null; child
           </Link>
 
           <div className="relative max-w-[420px]">
-            <h2 className="text-2xl leading-snug font-semibold tracking-[-0.02em]">
+            <h2 className="text-2xl leading-snug font-semibold">
               {tagline}
               <br />
               规则、账本与保种义务都说得清楚。

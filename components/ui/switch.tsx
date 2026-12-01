@@ -42,14 +42,14 @@ export function Switch({
           });
         }}
         className={cn(
-          "relative mt-0.5 h-[20px] w-[34px] shrink-0 rounded-pill border transition-colors",
+          "relative mt-0.5 h-[20px] size-(--control-h-md) shrink-0 rounded-pill border transition-colors",
           "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
           on ? "border-accent bg-accent" : "border-line-strong bg-surface-3",
         )}
       >
         <span
           className={cn(
-            "absolute top-[2px] left-[2px] size-[14px] rounded-pill transition-transform",
+            "absolute top-[2px] left-[2px] size-4 rounded-pill transition-transform",
             on ? "translate-x-[14px] bg-on-accent" : "bg-fg-1",
           )}
         />
@@ -57,7 +57,7 @@ export function Switch({
       {(label || hint) && (
         <span className="grid gap-0.5">
           {label && <span className="text-sm text-fg-0">{label}</span>}
-          {hint && <span className="text-[11.5px] leading-4 text-fg-2">{hint}</span>}
+          {hint && <span className="text-xs leading-4 text-fg-2">{hint}</span>}
         </span>
       )}
     </label>

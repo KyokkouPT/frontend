@@ -80,7 +80,7 @@ export function ReviewQueue({
                       : "text-fg-1 hover:bg-surface-2 hover:text-fg-0",
                   )}
                 >
-                  <span className="block truncate text-[13px] font-medium">{item.name}</span>
+                  <span className="block truncate text-sm font-medium">{item.name}</span>
                   <span className="mt-0.5 block text-2xs text-fg-2">
                     {item.section.name} · {item.uploader?.name ?? "未知"} ·{" "}
                     {formatRelativeTime(item.created_at)}
@@ -199,7 +199,7 @@ function Row({ label, value, mono = true }: { label: string; value: string; mono
   return (
     <div className="flex items-baseline gap-3">
       <dt className="text-xs text-fg-2">{label}</dt>
-      <dd className={cn("ml-auto truncate text-[13px]", mono && "font-mono")}>{value}</dd>
+      <dd className={cn("ml-auto truncate text-sm", mono && "font-mono")}>{value}</dd>
     </div>
   );
 }

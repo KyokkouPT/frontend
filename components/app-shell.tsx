@@ -33,7 +33,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           ref={mainRef}
           className="flex min-h-0 min-w-0 flex-col overflow-y-auto overscroll-contain pb-[calc(3.75rem+env(safe-area-inset-bottom))] md:pb-0"
         >
-          <div className="mx-auto w-full max-w-[1440px] flex-1 p-3 md:p-6">
+          <div className="mx-auto w-full max-w-(--container-shell) flex-1 p-3 md:p-6">
             {bootstrap?.me && bootstrap.download_rules?.required && pathname !== "/download-rules" && <Notice tone="warn" className="mb-4">
               下载规则已发布或更新。<Link className="underline" href="/download-rules">请先阅读并确认</Link>，网页下载、RSS 和签名下载才会放行。
             </Notice>}

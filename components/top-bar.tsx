@@ -52,7 +52,7 @@ export function TopBar() {
         {me && (
           <Link
             href="/upload"
-            className="mr-1 inline-flex h-10 items-center gap-1.5 rounded-sm border border-accent bg-accent px-3 text-sm font-semibold text-accent-ink transition hover:brightness-110 md:h-[34px]"
+            className="mr-1 inline-flex h-10 items-center gap-1.5 rounded-sm border border-accent bg-accent px-3 text-sm font-semibold text-accent-ink transition hover:brightness-110 md:h-(--control-h-md)"
           >
             <Upload className="size-4" />
             <span className="max-sm:hidden">发布</span>
@@ -62,11 +62,11 @@ export function TopBar() {
           <Link
             href="/me/pm"
             aria-label={pmUnread > 0 ? `私信（${String(pmUnread)} 条未读）` : "私信"}
-            className="relative grid size-10 place-items-center rounded-sm text-fg-1 transition-colors hover:bg-surface-2 hover:text-fg-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent md:size-[34px]"
+            className="relative grid size-10 place-items-center rounded-sm text-fg-1 transition-colors hover:bg-surface-2 hover:text-fg-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent md:size-(--control-h-md)"
           >
-            <Mail className="size-[18px]" />
+            <Mail className="size-5" />
             {pmUnread > 0 && (
-              <span className="absolute -top-0.5 -right-0.5 grid min-w-4 place-items-center rounded-pill bg-danger px-1 text-[10px] leading-4 font-semibold text-white">
+              <span className="absolute -top-0.5 -right-0.5 grid min-w-4 place-items-center rounded-pill bg-danger px-1 text-2xs leading-4 font-semibold text-white">
                 {pmUnread > 99 ? "99+" : String(pmUnread)}
               </span>
             )}
@@ -76,9 +76,9 @@ export function TopBar() {
           <Link
             href="/notifications"
             aria-label={`通知（${String(unread)} 条未读）`}
-            className="relative grid size-10 place-items-center rounded-sm text-fg-1 transition-colors hover:bg-surface-2 hover:text-fg-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent md:size-[34px]"
+            className="relative grid size-10 place-items-center rounded-sm text-fg-1 transition-colors hover:bg-surface-2 hover:text-fg-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent md:size-(--control-h-md)"
           >
-            <Bell className="size-[18px]" />
+            <Bell className="size-5" />
             <span className="absolute top-[7px] right-2 size-1.5 rounded-pill bg-danger ring-2 ring-surface-0" />
           </Link>
         )}

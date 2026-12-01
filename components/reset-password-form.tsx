@@ -48,7 +48,7 @@ export function ResetPasswordForm({ token }: { token: string }) {
 
   return (
     <>
-      <h1 className="text-2xl font-semibold tracking-[-0.02em]">设置新密码</h1>
+      <h1 className="text-2xl font-semibold">设置新密码</h1>
       <p className="mt-1.5 text-sm text-fg-1">
         链接只能使用一次；提交后所有已登录设备都会退出。
       </p>

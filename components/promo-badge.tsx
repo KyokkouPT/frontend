@@ -45,7 +45,7 @@ export function PromoBadge({
       title={title}
       className={cn(
         "inline-flex h-[22px] w-11 shrink-0 items-center justify-center rounded-sm border",
-        "font-mono text-[10px] font-semibold uppercase tracking-[0.06em]",
+        "font-mono text-2xs font-semibold uppercase",
         STYLE[promo],
         className,
       )}

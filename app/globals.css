@@ -44,6 +44,10 @@
   --radius-lg: 14px;
   --radius-pill: 999px;
 
+  /* ---- 布局宽度：docs/08 §4.1 的内容区最大宽度 ---- */
+  --container-shell: 1440px;
+  --container-shell-staff: 1200px;
+
   /* ---- 控件高度：替代 35 处写死的两套高度 ---- */
   --control-h: 40px;
   --control-h-md: 34px;

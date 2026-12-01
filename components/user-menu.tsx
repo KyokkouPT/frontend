@@ -107,7 +107,7 @@ export function UserMenu() {
       <Link
         href="/login"
         aria-label="登录"
-        className="ml-1 flex h-10 items-center gap-1.5 rounded-pill border border-line bg-surface-1 px-2.5 text-sm text-fg-1 transition-colors hover:border-line-strong hover:bg-surface-2 hover:text-fg-0 md:h-[34px]"
+        className="ml-1 flex h-10 items-center gap-1.5 rounded-pill border border-line bg-surface-1 px-2.5 text-sm text-fg-1 transition-colors hover:border-line-strong hover:bg-surface-2 hover:text-fg-0 md:h-(--control-h-md)"
       >
         <User className="size-4" />
         <span className="max-sm:hidden">登录</span>
@@ -131,7 +131,7 @@ export function UserMenu() {
           }
         }}
         className={cn(
-          "ml-1 flex h-10 items-center gap-2 rounded-pill border bg-surface-1 pr-2 pl-0.5 transition-colors md:h-[34px]",
+          "ml-1 flex h-10 items-center gap-2 rounded-pill border bg-surface-1 pr-2 pl-0.5 transition-colors md:h-(--control-h-md)",
           "hover:border-line-strong hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
           open ? "border-line-strong bg-surface-2" : "border-line",
         )}
@@ -139,7 +139,7 @@ export function UserMenu() {
         <Avatar name={me.username} hue={hashHue(me.username)} initial={me.username.slice(0, 1)} />
         <span className="grid leading-tight max-md:hidden">
           <b className="max-w-[120px] truncate text-xs font-semibold">{me.username}</b>
-          <span className="text-[10px] tracking-[0.04em] text-accent">
+          <span className="text-2xs text-accent">
             {me.class.name} · rank {me.class.rank}
           </span>
         </span>
@@ -163,7 +163,7 @@ export function UserMenu() {
               size="lg"
             />
             <div className="min-w-0">
-              <b className="block truncate text-[13px] font-semibold">{me.username}</b>
+              <b className="block truncate text-sm font-semibold">{me.username}</b>
               <span className="block text-2xs text-fg-2">
                 {me.class.name} · rank {me.class.rank}
               </span>
@@ -174,7 +174,7 @@ export function UserMenu() {
             <Link
               role="menuitem"
               href="/me"
-              className="flex h-8 items-center gap-2.5 rounded-sm px-2 text-[13px] text-fg-1 outline-none transition-colors hover:bg-surface-2 hover:text-fg-0 focus-visible:bg-surface-2 focus-visible:text-fg-0"
+              className="flex h-8 items-center gap-2.5 rounded-sm px-2 text-sm text-fg-1 outline-none transition-colors hover:bg-surface-2 hover:text-fg-0 focus-visible:bg-surface-2 focus-visible:text-fg-0"
             >
               <LayoutDashboard className="size-4 shrink-0 opacity-80" />
               个人概览
@@ -184,7 +184,7 @@ export function UserMenu() {
               <Link
                 role="menuitem"
                 href="/staff"
-                className="flex h-8 items-center gap-2.5 rounded-sm px-2 text-[13px] text-fg-1 outline-none transition-colors hover:bg-surface-2 hover:text-fg-0 focus-visible:bg-surface-2 focus-visible:text-fg-0"
+                className="flex h-8 items-center gap-2.5 rounded-sm px-2 text-sm text-fg-1 outline-none transition-colors hover:bg-surface-2 hover:text-fg-0 focus-visible:bg-surface-2 focus-visible:text-fg-0"
               >
                 <ShieldCheck className="size-4 shrink-0 opacity-80" />
                 站务后台
@@ -200,7 +200,7 @@ export function UserMenu() {
               type="button"
               onClick={() => void logout()}
               disabled={pending}
-              className="flex h-8 w-full items-center gap-2.5 rounded-sm px-2 text-[13px] text-fg-2 outline-none transition-colors hover:bg-danger/10 hover:text-danger focus-visible:bg-danger/10 focus-visible:text-danger disabled:opacity-60"
+              className="flex h-8 w-full items-center gap-2.5 rounded-sm px-2 text-sm text-fg-2 outline-none transition-colors hover:bg-danger/10 hover:text-danger focus-visible:bg-danger/10 focus-visible:text-danger disabled:opacity-60"
             >
               <LogOut className="size-4 shrink-0" />
               {pending ? "退出中…" : "退出登录"}

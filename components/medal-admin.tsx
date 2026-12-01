@@ -200,7 +200,7 @@ export function MedalAdmin({
         >
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label="启用勋章" htmlFor="medal-enabled">
-              <label className="flex h-10 items-center gap-2 text-sm md:h-[34px]">
+              <label className="flex h-10 items-center gap-2 text-sm md:h-(--control-h-md)">
                 <input
                   id="medal-enabled"
                   type="checkbox"
@@ -303,7 +303,7 @@ export function MedalAdmin({
               id="medal-grant-slug"
               value={grantSlug}
               onChange={(event) => setGrantSlug(event.target.value)}
-              className="h-10 w-full cursor-pointer rounded-sm border border-line bg-surface-0 px-3 text-sm text-fg-0 md:h-[34px]"
+              className="h-10 w-full cursor-pointer rounded-sm border border-line bg-surface-0 px-3 text-sm text-fg-0 md:h-(--control-h-md)"
             >
               {medals.map((medal) => (
                 <option key={medal.slug} value={medal.slug}>

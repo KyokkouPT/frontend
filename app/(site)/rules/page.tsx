@@ -53,7 +53,7 @@ export default async function RulesPage() {
             <Row label="邀请注册" value={rules.registration.invite_registration_enabled ? "启用" : "关闭"} />
             <div className="grid gap-1 border-b border-line/60 pb-2.5 last:border-0">
               <dt className="text-xs text-fg-2">关闭注册说明</dt>
-              <dd className="text-[13px] leading-relaxed">{rules.registration.closed_message}</dd>
+              <dd className="text-sm leading-relaxed">{rules.registration.closed_message}</dd>
             </div>
           </dl>
         </Panel>
@@ -143,7 +143,7 @@ function Row({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-baseline gap-3 border-b border-line/60 pb-2.5 last:border-0">
       <dt className="text-xs text-fg-2">{label}</dt>
-      <dd className="ml-auto font-mono text-[13px]">{value}</dd>
+      <dd className="ml-auto font-mono text-sm">{value}</dd>
     </div>
   );
 }

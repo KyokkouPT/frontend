@@ -4,7 +4,7 @@ export default function NotFound() {
   return (
     <main id="main" className="grid min-h-dvh place-items-center p-4">
       <div className="w-full max-w-md text-center">
-        <p className="font-mono text-2xs tracking-[0.08em] text-fg-2 uppercase">404</p>
+        <p className="font-mono text-2xs text-fg-2 uppercase">404</p>
         <h1 className="mt-1 text-balance text-2xl font-semibold">页面不存在</h1>
         <p className="mt-1.5 text-sm text-fg-1">链接可能已失效，或者该资源已删除。</p>
         <Link

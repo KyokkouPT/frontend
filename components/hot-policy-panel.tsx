@@ -116,7 +116,7 @@ export function HotPolicyPanel({
       <Panel title="评选规则" description="同时满足全部条件的种子才参与评选">
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="启用自动热门" htmlFor="hot-enabled">
-            <label className="flex h-10 items-center gap-2 text-sm md:h-[34px]">
+            <label className="flex h-10 items-center gap-2 text-sm md:h-(--control-h-md)">
               <input
                 id="hot-enabled"
                 type="checkbox"

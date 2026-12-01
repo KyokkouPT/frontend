@@ -18,8 +18,8 @@ export function StaffLoadingBody() {
             <Skeleton className="h-3 w-52" />
           </div>
           <div className="ml-auto flex gap-2">
-            <Skeleton className="h-[34px] w-24" />
-            <Skeleton className="h-[34px] w-20" />
+            <Skeleton className="h-(--control-h-md) w-24" />
+            <Skeleton className="h-(--control-h-md) w-20" />
           </div>
         </div>
       </div>

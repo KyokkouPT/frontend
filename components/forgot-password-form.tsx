@@ -39,7 +39,7 @@ export function ForgotPasswordForm({ enabled }: { enabled: boolean }) {
 
   return (
     <>
-      <h1 className="text-2xl font-semibold tracking-[-0.02em]">找回密码</h1>
+      <h1 className="text-2xl font-semibold">找回密码</h1>
       <p className="mt-1.5 text-sm text-fg-1">
         输入注册邮箱或用户名，我们会发送一封带重置链接的邮件。
       </p>

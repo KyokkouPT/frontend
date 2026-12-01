@@ -140,7 +140,7 @@ export function SetupWizard() {
             type="checkbox"
             checked={baseSections}
             onChange={(event) => setBaseSections(event.target.checked)}
-            className="mt-0.5 size-[15px] accent-accent"
+            className="mt-0.5 size-4 accent-accent"
           />
           <span>
             导入基础分区模板
@@ -155,7 +155,7 @@ export function SetupWizard() {
             type="checkbox"
             checked={registrationOpen}
             onChange={(event) => setRegistrationOpen(event.target.checked)}
-            className="mt-0.5 size-[15px] accent-accent"
+            className="mt-0.5 size-4 accent-accent"
           />
           <span>
             开放注册

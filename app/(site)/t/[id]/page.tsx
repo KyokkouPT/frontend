@@ -253,7 +253,7 @@ function Row({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-baseline gap-3 border-b border-line/60 pb-2.5 last:border-0">
       <dt className="text-xs text-fg-2">{label}</dt>
-      <dd className="ml-auto font-mono text-[13px]">{value}</dd>
+      <dd className="ml-auto font-mono text-sm">{value}</dd>
     </div>
   );
 }

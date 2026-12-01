@@ -69,7 +69,7 @@ export function ThemeSwitch({ className }: { className?: string }) {
       className={cn(
         "group grid size-10 shrink-0 place-items-center rounded-sm text-fg-1",
         "transition-[background-color,color,transform] duration-200",
-        "hover:bg-surface-2 hover:text-fg-0 active:scale-95 md:size-[34px]",
+        "hover:bg-surface-2 hover:text-fg-0 active:scale-95 md:size-(--control-h-md)",
         "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
         className,
       )}
@@ -77,7 +77,7 @@ export function ThemeSwitch({ className }: { className?: string }) {
       <svg
         viewBox="0 0 24 24"
         aria-hidden
-        className="size-[18px] overflow-visible"
+        className="size-5 overflow-visible"
         fill="none"
         stroke="currentColor"
         strokeWidth={1.75}

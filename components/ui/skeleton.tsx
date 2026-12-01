@@ -35,7 +35,7 @@ export function SkeletonText({
       {Array.from({ length: lines }, (_, index) => (
         <Skeleton
           key={index}
-          className="h-3 rounded-[3px]"
+          className="h-3 rounded-xs"
           // 逐行递减宽度，比等宽更像真实段落
           style={{ width: `${String(100 - index * 14)}%` }}
         />
@@ -55,8 +55,8 @@ export function SkeletonPageHeader({ withActions = false }: { withActions?: bool
         </div>
         {withActions && (
           <div className="ml-auto flex gap-2">
-            <Skeleton className="h-[34px] w-24" />
-            <Skeleton className="h-[34px] w-20" />
+            <Skeleton className="h-(--control-h-md) w-24" />
+            <Skeleton className="h-(--control-h-md) w-20" />
           </div>
         )}
       </div>

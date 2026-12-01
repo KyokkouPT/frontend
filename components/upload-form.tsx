@@ -338,7 +338,7 @@ export function UploadForm({ sections }: { sections: Section[] }) {
           </Field>
 
           <Field label="零魔种子" htmlFor="upload-zero-bonus" hint="做种魔力权重 0.2；与免费促销独立">
-            <label className="flex h-10 items-center gap-2 text-sm md:h-[34px]">
+            <label className="flex h-10 items-center gap-2 text-sm md:h-(--control-h-md)">
               <input
                 id="upload-zero-bonus"
                 type="checkbox"

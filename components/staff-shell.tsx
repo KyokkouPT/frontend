@@ -42,7 +42,7 @@ function StaffNavGroups({
             {group.label && (
               <p
                 className={cn(
-                  "px-2 pb-1 text-2xs font-semibold tracking-[0.08em] uppercase",
+                  "px-2 pb-1 text-2xs font-semibold uppercase",
                   activeGroup ? "text-accent" : "text-fg-2",
                 )}
               >
@@ -121,7 +121,7 @@ export function StaffShell({ children }: { children: ReactNode }) {
         <div className="ml-auto flex items-center gap-2">
           <Link
             href="/"
-            className="hidden h-[34px] items-center rounded-sm border border-line bg-surface-1 px-2.5 text-xs text-fg-1 transition-colors hover:border-line-strong hover:bg-surface-2 hover:text-fg-0 sm:inline-flex"
+            className="hidden h-(--control-h-md) items-center rounded-sm border border-line bg-surface-1 px-2.5 text-xs text-fg-1 transition-colors hover:border-line-strong hover:bg-surface-2 hover:text-fg-0 sm:inline-flex"
           >
             ← 返回站点
           </Link>
@@ -140,7 +140,7 @@ export function StaffShell({ children }: { children: ReactNode }) {
         </aside>
 
         <main id="main" ref={mainRef} className="flex min-h-0 min-w-0 flex-col overflow-y-auto overscroll-contain">
-          <div className="mx-auto w-full max-w-[1200px] flex-1 p-3 md:p-6">{children}</div>
+          <div className="mx-auto w-full max-w-(--container-shell-staff) flex-1 p-3 md:p-6">{children}</div>
           <SiteFooter variant="compact" />
         </main>
       </div>
