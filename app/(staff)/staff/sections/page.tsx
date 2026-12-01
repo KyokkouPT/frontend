@@ -6,6 +6,7 @@ import { ServerFetchError, serverFetch } from "@/lib/api/server";
 import { Notice } from "@/components/notice";
 import { PageHeader } from "@/components/page-header";
 import { Panel } from "@/components/ui/panel";
+import { buttonStyles } from "@/components/ui/button";
 
 export const dynamic = "force-dynamic";
 
@@ -47,7 +48,7 @@ export default async function StaffSectionsPage() {
         actions={
           <Link
             href="/staff/sections/new"
-            className="inline-flex h-10 items-center rounded-sm border border-accent bg-accent px-4 text-sm font-semibold text-accent-ink transition hover:brightness-110"
+            className={buttonStyles({ variant: "primary", size: "lg" })}
           >
             新建分区
           </Link>

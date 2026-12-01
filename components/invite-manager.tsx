@@ -131,7 +131,15 @@ export function InviteManager({
       {error && <Notice tone="warn">{error}</Notice>}
 
       {items.length === 0 ? (
-        <EmptyState title="还没有邀请码" description="生成一个邀请码，发给朋友完成注册。" />
+        <EmptyState
+          title="还没有邀请码"
+          description="生成一个邀请码，发给朋友完成注册。"
+          actions={
+            <Button variant="primary" size="sm" onClick={() => void create()} disabled={pending}>
+              生成邀请码
+            </Button>
+          }
+        />
       ) : (
         <ul className="grid gap-2">
           {items.map((item) => (

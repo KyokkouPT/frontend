@@ -22,6 +22,7 @@ import { getBootstrap } from "@/lib/bootstrap";
 import { ServerFetchError, serverFetch } from "@/lib/api/server";
 import { formatBytes, formatDate, formatNumber, formatRatio, formatRelativeTime } from "@/lib/format";
 import { Badge } from "@/components/ui/badge";
+import { buttonStyles } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Panel } from "@/components/ui/panel";
 import { StatCard } from "@/components/ui/stat";
@@ -82,14 +83,14 @@ export default async function HomePage() {
             <>
               <Link
                 href="/upload"
-                className="inline-flex h-10 items-center gap-2 rounded-sm border border-accent bg-accent px-4 text-base font-semibold text-accent-ink transition hover:brightness-110"
+                className={buttonStyles({ variant: "primary", size: "lg" })}
               >
                 <Upload className="size-4" />
                 发布种子
               </Link>
               <Link
                 href="/me"
-                className="inline-flex h-10 items-center gap-2 rounded-sm border border-line bg-surface-1 px-4 text-base font-medium text-fg-0 transition-colors hover:border-line-strong hover:bg-surface-2"
+                className={buttonStyles({ variant: "default", size: "lg" })}
               >
                 <Users className="size-4" />
                 我的概览
@@ -98,7 +99,7 @@ export default async function HomePage() {
           ) : (
             <Link
               href="/login"
-              className="inline-flex h-10 items-center gap-2 rounded-sm border border-accent bg-accent px-4 text-base font-semibold text-accent-ink transition hover:brightness-110"
+              className={buttonStyles({ variant: "primary", size: "lg" })}
             >
               <Sparkles className="size-4" />
               登录站点

@@ -7,7 +7,7 @@ import type { ClaimItem, ClaimsResponse } from "@kyokkou/contracts";
 import { ApiClientError, apiFetch } from "@/lib/api/client";
 import { formatBytes, formatDateTime, formatDuration } from "@/lib/format";
 import { Badge, type BadgeTone } from "./ui/badge";
-import { Button } from "./ui/button";
+import { Button, buttonStyles } from "./ui/button";
 import { EmptyState } from "./ui/empty-state";
 import { ConfirmDialog } from "./ui/confirm-dialog";
 import { DataTable, TBody, TD, TH, THead, TR } from "./ui/data-table";
@@ -81,6 +81,11 @@ export function ClaimsList({ initial }: { initial: ClaimsResponse }) {
             <EmptyState
               title="还没有认领"
               description="在种子详情页对无人做种的种子点「认领补种」。"
+              actions={
+                <Link href="/browse" className={buttonStyles({ variant: "primary", size: "sm" })}>
+                  去找无人做种的种子
+                </Link>
+              }
             />
           </div>
         ) : (

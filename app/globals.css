@@ -220,6 +220,34 @@
     stroke-width: 1.75;
   }
 
+  /* ===== 换行质量：标题 balance，正文 pretty =====
+     baseline: MUST use text-balance for headings / text-pretty for body.
+     这里用一条规则覆盖所有 h1-h6 与 p，而不是在 30 个标题、174 个段落上
+     逐处加 class —— 后者一定会漏，且新增组件时没人记得加。
+     需要显式控制的地方（例如 truncate 单行）仍可单独覆写。 */
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    text-wrap: balance;
+  }
+
+  p,
+  dd,
+  figcaption {
+    text-wrap: pretty;
+  }
+
+  /* 单行截断场景下 balance/pretty 没有意义，且可能与 truncate 打架 */
+  h1.truncate,
+  h2.truncate,
+  h3.truncate,
+  p.truncate {
+    text-wrap: nowrap;
+  }
+
   /* ===== 数值必须等宽对齐（docs/08 §1-3） =====
      不再逐处加 tabular-nums：等宽字体 + 表格列一次性统一。
      JetBrains Mono 失败回退到系统字体时，数字宽度也不会抖。 */

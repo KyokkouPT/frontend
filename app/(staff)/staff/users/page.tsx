@@ -8,7 +8,7 @@ import { Notice } from "@/components/notice";
 import { PageHeader } from "@/components/page-header";
 import { UserToolbox } from "@/components/user-toolbox";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonStyles } from "@/components/ui/button";
 import { Input } from "@/components/ui/field";
 import { Panel } from "@/components/ui/panel";
 
@@ -72,7 +72,7 @@ export default async function StaffUsersPage({
         actions={
           <Link
             href="/staff/users/new"
-            className="inline-flex h-10 items-center rounded-sm border border-accent bg-accent px-4 text-sm font-semibold text-accent-ink transition hover:brightness-110"
+            className={buttonStyles({ variant: "primary", size: "lg" })}
           >
             新建用户
           </Link>

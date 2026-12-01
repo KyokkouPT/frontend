@@ -25,6 +25,7 @@ import { ClaimButton } from "@/components/claim-button";
 import { SubtitleSection } from "@/components/subtitle-section";
 import { Badge } from "@/components/ui/badge";
 import { Panel } from "@/components/ui/panel";
+import { buttonStyles } from "@/components/ui/button";
 
 export const dynamic = "force-dynamic";
 
@@ -118,7 +119,7 @@ export default async function TorrentDetailPage({
           <DownloadLink
             href={downloadHref}
             enabled={Boolean(me)}
-            className="inline-flex h-10 items-center gap-2 rounded-sm border border-accent bg-accent px-4 text-base font-semibold text-accent-ink transition hover:brightness-110"
+            className={buttonStyles({ variant: "primary", size: "lg" })}
           >
             {me ? <Download className="size-4" /> : <LogIn className="size-4" />}
             {me ? "下载种子" : "登录后下载"}

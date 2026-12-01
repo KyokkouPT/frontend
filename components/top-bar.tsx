@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { Bell, Mail, Upload } from "lucide-react";
+import { buttonStyles } from "./ui/button";
 import { ThemeSwitch } from "./theme-switch";
 import { UserMenu } from "./user-menu";
 import { MobileNav } from "./mobile-nav";
@@ -52,7 +53,7 @@ export function TopBar() {
         {me && (
           <Link
             href="/upload"
-            className="mr-1 inline-flex h-10 items-center gap-1.5 rounded-sm border border-accent bg-accent px-3 text-sm font-semibold text-accent-ink transition hover:brightness-110 md:h-(--control-h-md)"
+            className={buttonStyles({ variant: "primary", size: "md", className: "mr-1" })}
           >
             <Upload className="size-4" />
             <span className="max-sm:hidden">发布</span>

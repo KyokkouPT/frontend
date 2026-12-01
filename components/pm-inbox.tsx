@@ -124,7 +124,19 @@ export function PmInbox({ initial, presetTo }: { initial: PmThreadsResponse; pre
       >
         {data.items.length === 0 ? (
           <div className="p-4">
-            <EmptyState title="还没有私信" description="在上面的写信框里给某位用户发第一条消息。" />
+            <EmptyState
+              title="还没有私信"
+              description="在上面的写信框里给某位用户发第一条消息。"
+              actions={
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={() => document.getElementById("pm-to")?.focus()}
+                >
+                  去写第一条
+                </Button>
+              }
+            />
           </div>
         ) : (
           <ul className="divide-y divide-line">

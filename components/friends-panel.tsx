@@ -8,7 +8,7 @@ import type { FriendsResponse } from "@kyokkou/contracts";
 import { ApiClientError, apiFetch, apiPost } from "@/lib/api/client";
 import { formatDate } from "@/lib/format";
 import { Badge } from "./ui/badge";
-import { Button } from "./ui/button";
+import { Button, buttonStyles } from "./ui/button";
 import { EmptyState } from "./ui/empty-state";
 import { Notice } from "./notice";
 import { Panel } from "./ui/panel";
@@ -113,6 +113,11 @@ export function FriendsPanel({ initial }: { initial: FriendsResponse }) {
             <EmptyState
               title="还没有好友"
               description="在用户主页点「加好友」，对方确认后就会出现在这里。"
+              actions={
+                <Link href="/top" className={buttonStyles({ variant: "primary", size: "sm" })}>
+                  去排行榜找用户
+                </Link>
+              }
             />
           </div>
         ) : (
