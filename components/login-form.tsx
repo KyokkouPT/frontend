@@ -7,6 +7,7 @@ import type { LoginResponse, SiteRegistration } from "@kyokkou/contracts";
 import { ApiClientError, apiPost } from "@/lib/api/client";
 import { Button } from "./ui/button";
 import { Field, Input } from "./ui/field";
+import { friendlyAuthError } from "@/lib/auth-errors";
 import { Markdown } from "./markdown";
 import { Notice } from "./notice";
 
@@ -31,6 +32,8 @@ export function LoginForm({
   const captchaSeed = useId();
   const [captchaVersion, setCaptchaVersion] = useState(captchaSeed);
   const [error, setError] = useState<string | null>(null);
+  /** 字段级错误：就地显示在对应控件下方，不再抛到表单顶部 */
+  const [fieldErrors, setFieldErrors] = useState<{ username?: string; password?: string; captcha?: string }>({});
   const [pending, setPending] = useState(false);
 
   function refreshCaptcha(): void {
@@ -40,6 +43,15 @@ export function LoginForm({
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+
+    // 先在客户端拦住空值：否则会把空字段打到后端，用户看到的是 zod 的英文原文
+    const nextErrors: typeof fieldErrors = {};
+    if (!username.trim()) nextErrors.username = "请输入用户名或邮箱";
+    if (!password) nextErrors.password = "请输入密码";
+    if (!captchaCode.trim()) nextErrors.captcha = "请输入图形验证码";
+    setFieldErrors(nextErrors);
+    if (Object.keys(nextErrors).length > 0) return;
+
     setPending(true);
     setError(null);
 
@@ -54,7 +66,9 @@ export function LoginForm({
       router.refresh();
     } catch (loginError) {
       if (loginError instanceof ApiClientError) {
-        setError(loginError.fields?.[0]?.message ?? loginError.message);
+        // 后端 zod 的默认消息是英文（Too small: expected string to have >=1 characters），
+        // 直接展示对用户毫无意义；能映射的走本地文案，其余给通用提示。
+        setError(friendlyAuthError(loginError));
       } else {
         setError("登录失败，请稍后重试");
       }
@@ -75,7 +89,7 @@ export function LoginForm({
         </Notice>
       )}
       <form onSubmit={onSubmit} className="mt-6 grid gap-4" noValidate>
-        <Field label="用户名或邮箱" htmlFor="username">
+        <Field label="用户名或邮箱" htmlFor="username" required error={fieldErrors.username}>
           <Input
             id="username"
             name="username"
@@ -85,12 +99,15 @@ export function LoginForm({
             autoFocus
             required
             value={username}
-            onChange={(event) => setUsername(event.target.value)}
+            onChange={(event) => {
+              setUsername(event.target.value);
+              if (fieldErrors.username) setFieldErrors((p) => ({ ...p, username: undefined }));
+            }}
             placeholder="lightbringer"
           />
         </Field>
 
-        <Field label="密码" htmlFor="password">
+        <Field label="密码" htmlFor="password" required error={fieldErrors.password}>
           <Input
             id="password"
             name="password"
@@ -98,12 +115,15 @@ export function LoginForm({
             autoComplete="current-password"
             required
             value={password}
-            onChange={(event) => setPassword(event.target.value)}
+            onChange={(event) => {
+              setPassword(event.target.value);
+              if (fieldErrors.password) setFieldErrors((p) => ({ ...p, password: undefined }));
+            }}
             placeholder="••••••••"
           />
         </Field>
 
-        <Field label="图形验证码" htmlFor="captcha_code" required hint="看不清可点击图片刷新">
+        <Field label="图形验证码" htmlFor="captcha_code" required error={fieldErrors.captcha} hint="看不清可点击图片刷新">
           <div className="flex items-center gap-2">
             <img
               key={captchaVersion}

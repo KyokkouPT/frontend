@@ -28,7 +28,7 @@ export function TopBar() {
     <header className="sticky top-0 z-(--z-sticky) flex h-14 shrink-0 items-center gap-2 border-b border-line bg-surface-0/86 px-3 backdrop-blur-md backdrop-saturate-150 md:gap-4 md:px-4">
       <MobileNav />
 
-      <Link href="/" className="flex min-w-0 shrink-0 items-center gap-2" aria-label={name}>
+      <Link href="/" className="flex min-h-7 min-w-0 shrink-0 items-center gap-2" aria-label={name}>
         <BrandMark />
         <span className="hidden max-w-56 truncate text-md font-semibold md:inline">
           {name}

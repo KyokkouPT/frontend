@@ -18,7 +18,7 @@ export function BackToTop({ className }: { className?: string }) {
       href="#top"
       onClick={onClick}
       className={cn(
-        "group inline-flex items-center gap-1 transition-colors hover:text-accent",
+        "group inline-flex min-h-7 items-center gap-1 transition-colors hover:text-accent",
         "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
         className,
       )}

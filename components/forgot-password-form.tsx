@@ -6,6 +6,7 @@ import type { PasswordResetRequestResponse } from "@kyokkou/contracts";
 import { ApiClientError, apiPost } from "@/lib/api/client";
 import { Button } from "./ui/button";
 import { Field, Input } from "./ui/field";
+import { friendlyAuthError } from "@/lib/auth-errors";
 import { Notice } from "./notice";
 
 /** 密码找回请求。接口防枚举，因此无论输入是否存在都展示同一确认文案。 */
@@ -14,9 +15,15 @@ export function ForgotPasswordForm({ enabled }: { enabled: boolean }) {
   const [sent, setSent] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const [identifierError, setIdentifierError] = useState<string | null>(null);
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!identifier.trim()) {
+      setIdentifierError("请输入注册邮箱或用户名");
+      return;
+    }
+    setIdentifierError(null);
     setPending(true);
     setError(null);
     setSent(null);
@@ -27,11 +34,7 @@ export function ForgotPasswordForm({ enabled }: { enabled: boolean }) {
       );
       setSent(result.message);
     } catch (caught) {
-      setError(
-        caught instanceof ApiClientError
-          ? (caught.fields?.[0]?.message ?? caught.message)
-          : "提交失败，请稍后重试",
-      );
+      setError(friendlyAuthError(caught));
     } finally {
       setPending(false);
     }
@@ -59,7 +62,7 @@ export function ForgotPasswordForm({ enabled }: { enabled: boolean }) {
         </div>
       ) : (
         <form onSubmit={onSubmit} className="mt-6 grid gap-4" noValidate>
-          <Field label="用户名或邮箱" htmlFor="reset-identifier">
+          <Field label="用户名或邮箱" htmlFor="reset-identifier" required error={identifierError}>
             <Input
               id="reset-identifier"
               name="identifier"

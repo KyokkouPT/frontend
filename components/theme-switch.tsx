@@ -65,6 +65,8 @@ export function ThemeSwitch({ className }: { className?: string }) {
       type="button"
       onClick={toggle}
       aria-label={toDark ? "切换到深色主题" : "切换到亮色主题"}
+      // aria-pressed 让读屏能读出「当前是否深色」，而不只是「点了会变什么」
+      aria-pressed={isDark}
       title={toDark ? "切换到深色主题" : "切换到亮色主题"}
       className={cn(
         "group grid size-10 shrink-0 place-items-center rounded-sm text-fg-1",

@@ -29,6 +29,8 @@ export function SignupForm({
   const [inviteCode, setInviteCode] = useState(initialInvite);
   const [rulesAccepted, setRulesAccepted] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** 字段级错误：就地显示在对应控件下方 */
+  const [fieldErrors, setFieldErrors] = useState<{ password?: string; confirm?: string }>({});
   const [pending, setPending] = useState(false);
   const [awaiting, setAwaiting] = useState<{ mode: "email" | "admin"; message: string } | null>(
     null,
@@ -72,14 +74,11 @@ export function SignupForm({
       setError("请先阅读并同意站点规则");
       return;
     }
-    if (password.length < 8) {
-      setError("密码至少需要 8 位");
-      return;
-    }
-    if (password !== confirmPassword) {
-      setError("两次输入的密码不一致");
-      return;
-    }
+    const nextErrors: typeof fieldErrors = {};
+    if (password.length < 8) nextErrors.password = "密码至少需要 8 位";
+    if (password !== confirmPassword) nextErrors.confirm = "两次输入的密码不一致";
+    setFieldErrors(nextErrors);
+    if (Object.keys(nextErrors).length > 0) return;
 
     setPending(true);
     try {
@@ -197,7 +196,7 @@ export function SignupForm({
           />
         </Field>
 
-        <Field label="密码" htmlFor="signup-password" required hint="至少 8 位">
+        <Field label="密码" htmlFor="signup-password" required error={fieldErrors.password} hint="至少 8 位">
           <Input
             id="signup-password"
             name="password"
@@ -206,11 +205,14 @@ export function SignupForm({
             required
             minLength={8}
             value={password}
-            onChange={(event) => setPassword(event.target.value)}
+            onChange={(event) => {
+              setPassword(event.target.value);
+              if (fieldErrors.password) setFieldErrors((prev) => ({ ...prev, password: undefined }));
+            }}
           />
         </Field>
 
-        <Field label="确认密码" htmlFor="signup-password-confirm" required hint="再次输入相同密码">
+        <Field label="确认密码" htmlFor="signup-password-confirm" required error={fieldErrors.confirm} hint="再次输入相同密码">
           <Input
             id="signup-password-confirm"
             name="password_confirm"
@@ -219,7 +221,10 @@ export function SignupForm({
             required
             minLength={8}
             value={confirmPassword}
-            onChange={(event) => setConfirmPassword(event.target.value)}
+            onChange={(event) => {
+              setConfirmPassword(event.target.value);
+              if (fieldErrors.confirm) setFieldErrors((prev) => ({ ...prev, confirm: undefined }));
+            }}
           />
         </Field>
 

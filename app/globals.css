@@ -279,6 +279,16 @@
     outline: none;
   }
 
+  /* ===== 原生表单控件的强调色 =====
+     全站 63 个 checkbox / radio 只有 7 个显式写了 accent-accent，其余会用浏览器默认蓝。
+     一条规则统一成品牌色，避免「同一个页面里有的蓝有的青」。 */
+  input[type="checkbox"],
+  input[type="radio"],
+  input[type="range"],
+  progress {
+    accent-color: var(--color-accent);
+  }
+
   /* 指针：浏览器给 <a> 是 cursor:pointer、给 <button> 是 cursor:default，
      Tailwind 不重置这一项 —— 于是同一个顶栏里链接是手型、按钮是箭头，
      用户会以为按钮点不了。全站统一成手型；禁用态明确为 not-allowed。

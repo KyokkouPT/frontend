@@ -58,7 +58,7 @@ export function AuthShell({ site, children }: { site: SiteIdentity | null; child
 
         <div className="flex flex-col">
           <div className="flex items-center justify-between p-4 lg:justify-end">
-            <Link href="/" className="text-sm text-fg-1 hover:text-fg-0 lg:hidden">
+            <Link href="/" className="inline-flex min-h-9 items-center text-sm text-fg-1 hover:text-fg-0 lg:hidden">
               ← 返回站点
             </Link>
             <ThemeSwitch />

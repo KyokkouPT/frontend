@@ -150,7 +150,7 @@ export function BrowseExplorer({
         title="筛选"
         description="分区、分类、促销、字段与排序都可组合；状态保存在网址里"
         right={
-          <Link href={rssHref} className="inline-flex items-center gap-1 text-2xs text-accent hover:underline">
+          <Link href={rssHref} className="inline-flex min-h-7 items-center gap-1 text-xs text-accent hover:underline">
             <Rss className="size-3" />
             订阅 RSS
           </Link>

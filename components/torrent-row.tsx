@@ -22,7 +22,8 @@ export function TorrentRow({ torrent, canDownload = false }: { torrent: TorrentS
   return (
     <article
       className={cn(
-        "grid items-center gap-4 rounded-md border border-line bg-surface-1 py-2.5 pr-3 pl-4",
+        // relative：overlay link 的 after:inset-0 需要以整行为定位上下文
+        "relative grid items-center gap-4 rounded-md border border-line bg-surface-1 py-2.5 pr-3 pl-4",
         "transition-colors hover:border-line-strong hover:bg-surface-2",
         "grid-cols-[44px_1fr_44px] sm:grid-cols-[44px_1fr_auto_44px] md:grid-cols-[44px_1fr_auto_auto_44px]",
         torrent.owned && "border-l-2 border-l-accent",
@@ -36,11 +37,16 @@ export function TorrentRow({ torrent, canDownload = false }: { torrent: TorrentS
 
       <div className="min-w-0">
         <div className="flex min-w-0 items-center gap-2">
+          {/*
+            after:inset-0 把可点区域扩展到整行；下载按钮用自己的 relative 浮在它上面。
+            截断必须放在内层 span —— truncate 带 overflow:hidden，
+            放在 <a> 上会把 ::after 覆盖层裁成文字框大小，整行就点不到了。
+          */}
           <Link
             href={`/t/${String(torrent.id)}`}
-            className="truncate text-sm leading-5 font-semibold hover:text-accent"
+            className="min-w-0 text-sm leading-5 font-semibold after:absolute after:inset-0 after:content-[''] hover:text-accent"
           >
-            {torrent.name}
+            <span className="block truncate">{torrent.name}</span>
           </Link>
           {torrent.zero_bonus && <ZeroBonusBadge />}
           {torrent.dead && (
@@ -134,7 +140,7 @@ export function TorrentRow({ torrent, canDownload = false }: { torrent: TorrentS
           href={actionHref}
           label={canDownload ? `下载种子 ${torrent.name}` : "登录后下载"}
           enabled={canDownload}
-          className="grid size-11 place-items-center rounded-sm text-fg-2 transition-colors hover:bg-accent/12 hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent md:size-(--control-h-md)"
+          className="relative grid size-11 place-items-center rounded-sm text-fg-2 transition-colors hover:bg-accent/12 hover:text-accent md:size-(--control-h-md)"
         >
           {canDownload ? <Download className="size-4" /> : <LogIn className="size-4" />}
         </DownloadLink>
