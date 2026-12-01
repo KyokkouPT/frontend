@@ -50,7 +50,7 @@ export function Switch({
         <span
           className={cn(
             "absolute top-[2px] left-[2px] size-[14px] rounded-pill transition-transform",
-            on ? "translate-x-[14px] bg-accent-ink" : "bg-fg-1",
+            on ? "translate-x-[14px] bg-on-accent" : "bg-fg-1",
           )}
         />
       </button>

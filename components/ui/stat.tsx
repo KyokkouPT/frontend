@@ -24,14 +24,14 @@ export function StatCard({
 }) {
   return (
     <div className="grid content-start gap-1 rounded-md border border-line bg-surface-1 p-4">
-      <div className="flex items-center gap-1.5 text-2xs tracking-[0.06em] text-fg-2 uppercase">
+      <div className="flex items-center gap-1.5 text-xs text-fg-2">
         {icon}
-        {label}
+        <span className="text-balance">{label}</span>
       </div>
-      <div className={cn("font-mono text-xl leading-none font-semibold tracking-tight", TONE[tone])}>
+      <div className={cn("font-mono text-xl leading-none font-semibold tabular-nums", TONE[tone])}>
         {value}
       </div>
-      {sub && <div className="text-xs text-fg-2">{sub}</div>}
+      {sub && <div className="text-pretty text-xs text-fg-2">{sub}</div>}
     </div>
   );
 }
@@ -49,11 +49,11 @@ export function StatRow({
   mono?: boolean;
 }) {
   return (
-    <div className="flex items-center gap-2 text-[12.5px]">
+    <div className="flex items-center gap-2 text-sm">
       <span className="min-w-0 truncate text-fg-2">{k}</span>
       <span
         className={cn(
-          "ml-auto shrink-0 text-[12.5px] font-medium",
+          "ml-auto shrink-0 font-medium tabular-nums",
           mono && "font-mono",
           tone ? TONE[tone] : "",
         )}
@@ -76,29 +76,33 @@ export function Bar({
   height?: number;
   label?: ReactNode;
 }) {
-  // 实心语义色必须走 background-color；只有 accent 是渐变（background-image）
+  const clamped = Math.max(0, Math.min(100, value));
+  // §6：不再用 accent → accent-2 的双色渐变装饰；条形填充用实心 accent。
+  // 若需要色调区分，走 tone；渐变只保留给品牌标记与分享率环。
   const fill: CSSProperties =
     tone === "accent"
-      ? {
-          backgroundImage:
-            "linear-gradient(90deg, var(--color-accent), color-mix(in oklab, var(--color-accent) 50%, var(--color-accent-2)))",
-        }
+      ? { backgroundColor: "var(--color-accent)" }
       : { backgroundColor: `var(--color-${tone})` };
 
   return (
     <div className="grid gap-1.5">
-      {label && <div className="flex justify-between text-[11.5px] text-fg-2">{label}</div>}
+      {label && <div className="flex justify-between text-xs text-fg-2">{label}</div>}
       <div
         className="overflow-hidden rounded-sm bg-surface-3"
         style={{ height }}
         role="progressbar"
-        aria-valuenow={Math.round(value)}
+        aria-valuenow={Math.round(clamped)}
         aria-valuemin={0}
         aria-valuemax={100}
+        aria-label={typeof label === "string" ? label : undefined}
       >
+        {/*
+          宽度即时生效，视觉用 transform: scaleX() —— transition-[width] 会动布局属性，
+          页面里多个进度条一起动时每帧触发布局。scaleX 只走合成器。
+        */}
         <i
-          className="block h-full rounded-sm transition-[width] duration-500"
-          style={{ width: `${Math.max(0, Math.min(100, value))}%`, ...fill }}
+          className="block h-full origin-left rounded-sm transition-transform duration-200 ease-out motion-reduce:transition-none"
+          style={{ width: "100%", transform: `scaleX(${clamped / 100})`, ...fill }}
         />
       </div>
     </div>
